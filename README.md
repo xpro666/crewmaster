@@ -29,14 +29,20 @@
 
 ## Установка
 
-Один скрипт ставит всё: утилиты (ядро + стек-профили), наборы скиллов и плагины.
+Один скрипт ставит всё: утилиты (ядро + стек-профили), наборы скиллов, плагины
+и сам плагин agent-orchestration. Поддерживаемые агенты: **Kimi Code** и
+**Claude Code**.
 
 ```bash
 git clone <url-репозитория> && cd agent-orchestration
-./install.sh                          # ядро + автодетект стека + скиллы + superpowers
+./install.sh                          # всё: kimi (+ claude, если найден ~/.claude или CLI)
+./install.sh --target kimi            # только Kimi Code
+./install.sh --target claude          # только Claude Code
+./install.sh --target all             # оба явно
 ./install.sh --stack go,postgres      # явные стек-профили
 ./install.sh --no-browser             # без Playwright/Chromium
 ./install.sh --no-skills --no-plugins # только утилиты
+./install.sh --no-self                # без self-install плагина
 ./install.sh --skills-src <git-url>   # другой источник скиллов (по умолчанию gstack)
 ./install.sh --plugin <git-url>       # другой/доп. плагин (по умолчанию superpowers)
 ./install.sh --check                  # только проверить наличие
@@ -48,25 +54,33 @@ git clone <url-репозитория> && cd agent-orchestration
 2. **Стек-профили** (по `--stack` или автодетекту по файлам проекта):
    `go` → golangci-lint + gotestsum; `postgres` → sqlfluff + pgcli;
    `python` → ruff; `flutter`/`web` — проверка/указания.
-3. **Скиллы** — набор gstack (~143k ⭐) в `~/.kimi-code/skills/`; источник меняется
-   флагом `--skills-src`.
-4. **Плагины** — если не указан иное (`--plugin`), ставится **superpowers**
-   (~331k ⭐): регистрация в `~/.kimi-code/plugins/installed.json`, активация после
-   `/reload` или новой сессии.
+3. **Скиллы** — набор gstack (~143k ⭐); источник меняется флагом `--skills-src`.
+4. **Плагины** — если не указан иное (`--plugin`), ставится **superpowers** (~331k ⭐).
+5. **Self-install** — сам плагин agent-orchestration.
 
 Скрипт идемпотентен, ставит из официальных источников (apt, pipx, GitHub releases,
 nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/bin` без root).
 `--force` обновляет уже установленные скиллы/плагины.
 
-**Сам плагин** (в сессии Kimi Code):
+### Kimi Code
 
-```
-/plugins install <путь-к-каталогу-репозитория>
-/reload
-```
+- Скиллы → `~/.kimi-code/skills/`; плагины → `~/.kimi-code/plugins/managed/` +
+  регистрация в `installed.json` (активация после `/reload` или новой сессии).
+- Альтернатива скрипту: `/plugins install <путь-к-репозиторию>` в TUI + `/reload`.
 
-После этого во всех сессиях всех проектов: ядро правил — в системном промпте,
+После установки во всех сессиях всех проектов: ядро правил — в системном промпте,
 скилл `orchestration` — автозагрузкой, хук журналирует старт/стоп сабагентов.
+
+### Claude Code
+
+- Плагин копируется в `~/.claude/agent-orchestration/`; скиллы (роли + gstack +
+  superpowers) → `~/.claude/skills/`.
+- Ядро правил подключается через `@import` в `~/.claude/CLAUDE.md` (маркированный
+  блок `<!-- agent-orchestration:start/end -->`, идемпотентно).
+- Хук журналирования сабагентов добавляется в `~/.claude/settings.json`
+  (`SubagentStop`, merge без затирания существующих хуков).
+- Полноценная установка как Claude-плагина (команды, маркетплейс) — через `/plugin`
+  в TUI Claude Code; скрипт ставит файловым способом (скиллы + инструкции + хук).
 
 ## Состав
 

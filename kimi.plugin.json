@@ -1,6 +1,6 @@
 {
   "name": "agent-orchestration",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Протокол оркестрации сабагентов: роли, сессии (resume-by-default), квоты, цикл разработки с обязательными проверками",
   "keywords": ["agents", "orchestration", "workflow", "testing", "security"],
   "author": "agent-orchestration contributors",
