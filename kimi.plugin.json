@@ -1,7 +1,10 @@
 {
   "name": "agent-orchestration",
-  "version": "0.1.0",
-  "description": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки с проверками",
+  "version": "0.2.0",
+  "description": "Протокол оркестрации сабагентов: роли, сессии (resume-by-default), квоты, цикл разработки с обязательными проверками",
+  "keywords": ["agents", "orchestration", "workflow", "testing", "security"],
+  "author": "agent-orchestration contributors",
+  "license": "MIT",
   "skills": "./skills/",
   "systemPromptPath": "./SYSTEM.md",
   "sessionStart": {
@@ -21,6 +24,6 @@
   ],
   "interface": {
     "displayName": "Agent Orchestration",
-    "shortDescription": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки"
+    "shortDescription": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки с проверками"
   }
 }

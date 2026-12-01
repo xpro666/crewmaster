@@ -28,8 +28,8 @@ MCP `graphify`/`codegraph` (навигация по коду — в основн
 **Установленное:**
 - Скилл `supabase:supabase` — верификация схемы и функций, диагностика SQLSTATE.
   Применим, если в контуре появится Supabase; для самостоятельных PostgreSQL — частично.
-- Утилиты БД текущего проекта (из его `AGENTS.md`, обязательные в брифе) — пример:
-  `ai-scripts/db_query.py` (read-only / `--write`), `show_schema.py`.
+- Утилиты БД текущего проекта (из его `AGENTS.md`, обязательные в брифе) — оркестратор
+  перечисляет их агенту в брифе под конкретный проект.
 
 **Внешние инструменты:**
 
@@ -98,9 +98,10 @@ MCP `graphify`/`codegraph` (навигация по коду — в основн
 `verification-before-completion`; MCP `stands` (поднятие стендов: `stand_create`,
 `stand_run`, `stand_status`) и `rea` capture-сценарии (запись UI-сеансов).
 
-**Инфраструктура офиса:** есть стенды с **noVNC** (веб-доступ к рабочим столам стендов) —
+**Инфраструктура стендов:** если в контуре есть стенды с веб-доступом (например, noVNC),
 `tester` может автоматизировать браузер против них через Playwright: UI стенда,
 веб-интерфейсы, визуальные проверки со скриншотами (разбор — MCP `vision`).
+Адреса и доступы к стендам оркестратор передаёт в брифе под конкретную задачу.
 
 **Внешние инструменты:**
 
@@ -114,7 +115,7 @@ MCP `graphify`/`codegraph` (навигация по коду — в основн
 ## `cybersec` — Кибербез
 
 **Установленное:** скиллы `security-review` (чек-лист при добавлении auth, ввода,
-секретов, платежей), `security-audit` (аудит офиса: секреты, токены, PostgreSQL,
+секретов, платежей), `security-audit` (аудит инфраструктуры: секреты, токены, PostgreSQL,
 Docker, SSH), `production-audit` (production-readiness по локальным свидетельствам),
 `cso`.
 
@@ -154,33 +155,38 @@ gdb/rizin-сессии, adb (мобильные пакеты, logcat), деко�
 - **Figma MCP** (16k) — актуален только если в процессе появится Figma.
 - Нагрузочное (`k6`, 32k) — появляется в брифе `tester` только для задач производительности.
 
-## Оценка к установке (решения, 2026-12-01)
+## Необходимые утилиты (полный список)
 
-Текущее состояние машины: **есть** — `psql` 18.6, Go 1.22.2, Flutter/Dart,
-Node 26.14.0 + npm 11.21.3 (тарболл nodejs.org в `/usr/local`, системный nodejs 18
-из apt не задействован), Python 3.12 + pip/pipx. **Нет** — docker.
-`nmap` и `sqlmap` доступны в apt (не установлены).
+Автоматическая установка всего списка — скриптом `install.sh` из корня плагина
+(идемпотентно, официальные источники). Ручная установка — по таблице.
 
-| Инструмент | Вердикт | Обоснование | Способ установки |
+**Обязательные (задействованы в каждом цикле разработки):**
+
+| Утилита | Роль | Назначение | Установка |
 |---|---|---|---|
-| `sqlfluff` | ✅ **Установлен** 4.5.0 | Линтер SQL — шаг самопроверки `sql-dev` в каждом цикле | pipx → `/usr/local/bin` |
-| `golangci-lint` | ✅ **Установлен** 2.15.0 | Стандарт линтинга Go (включает `gosec` как плагин) — самопроверка `backend-dev` | бинарь GitHub releases → `/usr/local/bin` |
-| `gitleaks` | ✅ **Установлен** 8.30.1 | Поиск секретов — нужен `cybersec` в каждом цикле | бинарь GitHub releases → `/usr/local/bin` |
-| `gotestsum` | ✅ **Установлен** 1.13.0 | Читаемые отчёты `go test` для `tester` | `go install` → `/usr/local/bin` |
-| `pgcli` | ✅ **Установлен** 4.7.1 | Удобная ручная отладка SQL; fallback — `psql`, `db_query.py` | pipx → `/usr/local/bin` |
-| `gosec` | Не ставим | Дублируется: входит в `golangci-lint` как линтер | — |
-| `crystaldba/postgres-mcp` | Отдельной задачей | Ценно (EXPLAIN, здоровье БД), но требует настройки MCP-конфига Kimi Code и учётки БД; обходной путь (`psql`, `db_query.py`) уже работает | npm + правка конфига MCP |
-| `semgrep` | По требованию | Тяжёлый (~100 МБ+), для Go пересекается с golangci-lint; нужен для Dart/SQL-правил | `pip3 install semgrep` |
-| `playwright` | ✅ **Установлен** 1.65.1 | E2E браузера; в офисе есть стенды с noVNC — `tester` работает с ними через Playwright. Chromium headless shell 159, смоук-тест пройден | `npm i -g playwright` + `npx playwright install --with-deps chromium` |
-| `nmap`, `sqlmap` | По требованию | Активные сканеры — держим минимум на рабочей машине; ставятся при первой пентест-задаче (есть в apt) | `apt install nmap sqlmap` |
-| `ffuf`, `nuclei` | По требованию | Там же, где nmap/sqlmap | `go install` |
-| `trivy` | По требованию | Основная ценность — сканирование образов/CI; docker на машине нет | GitHub releases |
-| `metasploit`, `ZAP` | Не ставим на эту машину | Тяжёлые; ZAP требует Java/docker. Место — выделенный стенд (`stands` MCP) | — |
-| Figma MCP | Не ставим | Figma в процессе отсутствует | — |
-| `k6` | По требованию | Только для задач нагрузочного тестирования | `go install go.k6.io/k6@latest` |
+| `sqlfluff` | `sql-dev` | SQL-линтер — шаг самопроверки | `pipx install sqlfluff` |
+| `pgcli` | `sql-dev` | Интерактивная отладка SQL (fallback — `psql`) | `pipx install pgcli` |
+| `golangci-lint` | `backend-dev` | Линтер Go (включает `gosec`) — самопроверка | бинарь GitHub releases |
+| `gitleaks` | `cybersec` | Поиск секретов в коде и git-истории | бинарь GitHub releases |
+| `gotestsum` | `tester` | Читаемые отчёты `go test`, junit | `go install` / GitHub releases |
+| Node.js ≥ 20 + `playwright` | `tester`, `app-dev`, `designer` | E2E браузера, скриншоты, проверки UI | tarball nodejs.org + `npm i -g playwright` + `npx playwright install chromium` |
 
-Принципы установки: только официальные источники (GitHub releases, pip, apt, go install);
-пентест-инструменты — минимальный набор на рабочей машине, тяжёлые — на стенде.
+**Опциональные (по требованию задачи):**
+
+| Утилита | Роль | Когда | Установка |
+|---|---|---|---|
+| `semgrep` | `cybersec` | SAST для языков вне Go (Dart, SQL-правила) | `pipx install semgrep` |
+| `nmap`, `sqlmap` | `pentester` | Первая пентест-задача на контуре | apt / официальные источники |
+| `ffuf`, `nuclei` | `pentester` | Фаззинг веба, шаблонные проверки | `go install` |
+| `trivy` | `cybersec` | Сканирование образов/зависимостей при наличии CI/docker | GitHub releases |
+| `k6` | `tester` | Нагрузочное тестирование | `go install go.k6.io/k6@latest` |
+
+**Сознательно не входят:** `gosec` отдельно (входит в golangci-lint), `metasploit`/`ZAP`
+(тяжёлые — место на выделенном стенде), Figma MCP (нужен только при наличии Figma).
+
+Принципы установки: только официальные источники (GitHub releases, pipx, apt,
+go install, nodejs.org); пентест-инструменты — минимальный набор на рабочей машине,
+тяжёлые — на стенде.
 
 Ограничения уровня задачи распространяются и на инструменты: `pentester`/`cybersec`
 применяют активные сканеры (sqlmap, nuclei, ZAP) только в рамках контура и режима
