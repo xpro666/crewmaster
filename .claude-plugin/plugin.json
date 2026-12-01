@@ -1,6 +1,6 @@
 {
   "name": "agent-orchestration",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки с обязательными проверками",
   "author": {
     "name": "agent-orchestration contributors"
