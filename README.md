@@ -64,14 +64,34 @@ nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/
 
 ### Kimi Code
 
+**Вариант 1 — через менеджер плагинов (TUI):**
+
+```
+/plugins install <путь-к-репозиторию-или-git-url>
+/reload
+```
+
+**Вариант 2 — файлово, через `./install.sh --target kimi`** (неинтерактивно,
+подходит для скриптов и CI):
+
 - Скиллы → `~/.kimi-code/skills/`; плагины → `~/.kimi-code/plugins/managed/` +
   регистрация в `installed.json` (активация после `/reload` или новой сессии).
-- Альтернатива скрипту: `/plugins install <путь-к-репозиторию>` в TUI + `/reload`.
 
 После установки во всех сессиях всех проектов: ядро правил — в системном промпте,
 скилл `orchestration` — автозагрузкой, хук журналирует старт/стоп сабагентов.
 
 ### Claude Code
+
+**Вариант 1 — через менеджер плагинов (TUI):** репозиторий содержит
+`.claude-plugin/marketplace.json`, поэтому ставится как маркетплейс:
+
+```
+/plugin marketplace add <путь-к-репозиторию-или-git-url>
+/plugin install agent-orchestration@agent-orchestration
+```
+
+**Вариант 2 — файлово, через `./install.sh --target claude`** (неинтерактивно,
+подходит для скриптов и CI):
 
 - Плагин копируется в `~/.claude/agent-orchestration/`; скиллы (роли + gstack +
   superpowers) → `~/.claude/skills/`.
@@ -79,8 +99,6 @@ nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/
   блок `<!-- agent-orchestration:start/end -->`, идемпотентно).
 - Хук журналирования сабагентов добавляется в `~/.claude/settings.json`
   (`SubagentStop`, merge без затирания существующих хуков).
-- Полноценная установка как Claude-плагина (команды, маркетплейс) — через `/plugin`
-  в TUI Claude Code; скрипт ставит файловым способом (скиллы + инструкции + хук).
 
 ## Состав
 
