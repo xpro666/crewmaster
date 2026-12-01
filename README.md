@@ -29,21 +29,36 @@
 
 ## Установка
 
-**1. Утилиты** (полный обязательный список: sqlfluff, pgcli, golangci-lint,
-gitleaks, gotestsum, Node.js ≥ 20, Playwright + Chromium):
+Один скрипт ставит всё: утилиты (ядро + стек-профили), наборы скиллов и плагины.
 
 ```bash
 git clone <url-репозитория> && cd agent-orchestration
-./install.sh                # полный список
-./install.sh --no-browser   # без Playwright/Chromium
-./install.sh --check        # только проверить наличие
+./install.sh                          # ядро + автодетект стека + скиллы + superpowers
+./install.sh --stack go,postgres      # явные стек-профили
+./install.sh --no-browser             # без Playwright/Chromium
+./install.sh --no-skills --no-plugins # только утилиты
+./install.sh --skills-src <git-url>   # другой источник скиллов (по умолчанию gstack)
+./install.sh --plugin <git-url>       # другой/доп. плагин (по умолчанию superpowers)
+./install.sh --check                  # только проверить наличие
 ```
 
-Скрипт идемпотентен, ставит из официальных источников (apt, pipx,
-GitHub releases, nodejs.org, npm), бинарии — в `/usr/local/bin`
-(или `~/.local/bin` без root).
+**Что ставится:**
 
-**2. Плагин** (в сессии Kimi Code):
+1. **Ядро утилит** (всегда): gitleaks, Node.js ≥ 20, Playwright + Chromium.
+2. **Стек-профили** (по `--stack` или автодетекту по файлам проекта):
+   `go` → golangci-lint + gotestsum; `postgres` → sqlfluff + pgcli;
+   `python` → ruff; `flutter`/`web` — проверка/указания.
+3. **Скиллы** — набор gstack (~143k ⭐) в `~/.kimi-code/skills/`; источник меняется
+   флагом `--skills-src`.
+4. **Плагины** — если не указан иное (`--plugin`), ставится **superpowers**
+   (~331k ⭐): регистрация в `~/.kimi-code/plugins/installed.json`, активация после
+   `/reload` или новой сессии.
+
+Скрипт идемпотентен, ставит из официальных источников (apt, pipx, GitHub releases,
+nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/bin` без root).
+`--force` обновляет уже установленные скиллы/плагины.
+
+**Сам плагин** (в сессии Kimi Code):
 
 ```
 /plugins install <путь-к-каталогу-репозитория>

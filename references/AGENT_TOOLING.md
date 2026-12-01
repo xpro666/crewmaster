@@ -23,6 +23,18 @@
 Сквозное: фреймворк скиллов superpowers (⭐ 331k), MCP `memory` (заметки между сессиями),
 MCP `graphify`/`codegraph` (навигация по коду — в основном оркестратор).
 
+## Наборы скиллов и плагины
+
+Упоминаемые в этом документе скиллы (`impeccable`, `tdd-workflow`, `security-review`,
+`gsap-*` и др.) и плагины ставятся тем же `install.sh`:
+
+- **Скиллы** — набор gstack (`github.com/garrytan/gstack`, ~143k ⭐) → копируются в
+  `~/.kimi-code/skills/`; другой источник — флагом `--skills-src <git-url>`.
+- **Плагины** — по умолчанию **superpowers** (`github.com/obra/superpowers`,
+  ~331k ⭐), если не указан другой флагом `--plugin <git-url>` (повторяемо).
+  Плагин регистрируется в `~/.kimi-code/plugins/installed.json` и активируется
+  после `/reload` или новой сессии.
+
 ## `sql-dev` — SQL-разработчик
 
 **Установленное:**
@@ -155,27 +167,36 @@ gdb/rizin-сессии, adb (мобильные пакеты, logcat), деко�
 - **Figma MCP** (16k) — актуален только если в процессе появится Figma.
 - Нагрузочное (`k6`, 32k) — появляется в брифе `tester` только для задач производительности.
 
-## Необходимые утилиты (полный список)
+## Необходимые утилиты
 
-Автоматическая установка всего списка — скриптом `install.sh` из корня плагина
-(идемпотентно, официальные источники). Ручная установка — по таблице.
+Автоматическая установка — скриптом `install.sh` из корня плагина: ядро всегда,
+стек-профили — по `--stack` или автодетекту (go.mod → go, pubspec.yaml → flutter,
+package.json → web, requirements.txt/pyproject.toml → python, *.sql/migrations →
+postgres). Скиллы (по умолчанию gstack) и плагины (по умолчанию superpowers) —
+тем же скриптом. Идемпотентно, официальные источники.
 
-**Обязательные (задействованы в каждом цикле разработки):**
+**Ядро (любой стек, в каждом цикле разработки):**
 
-| Утилита | Роль | Назначение | Установка |
-|---|---|---|---|
-| `sqlfluff` | `sql-dev` | SQL-линтер — шаг самопроверки | `pipx install sqlfluff` |
-| `pgcli` | `sql-dev` | Интерактивная отладка SQL (fallback — `psql`) | `pipx install pgcli` |
-| `golangci-lint` | `backend-dev` | Линтер Go (включает `gosec`) — самопроверка | бинарь GitHub releases |
-| `gitleaks` | `cybersec` | Поиск секретов в коде и git-истории | бинарь GitHub releases |
-| `gotestsum` | `tester` | Читаемые отчёты `go test`, junit | `go install` / GitHub releases |
-| Node.js ≥ 20 + `playwright` | `tester`, `app-dev`, `designer` | E2E браузера, скриншоты, проверки UI | tarball nodejs.org + `npm i -g playwright` + `npx playwright install chromium` |
+| Утилита | Роль | Назначение |
+|---|---|---|
+| `gitleaks` | `cybersec` | Поиск секретов в коде и git-истории |
+| Node.js ≥ 20 + `playwright` | `tester`, `app-dev`, `designer` | E2E браузера, скриншоты, визуальные проверки UI |
+
+**Стек-профили:**
+
+| Стек | Утилиты | Роли |
+|---|---|---|
+| `go` | golangci-lint (линтер, включает gosec), gotestsum (отчёты тестов) | `backend-dev`, `tester` |
+| `postgres` | sqlfluff (SQL-линтер), pgcli (интерактивная отладка) | `sql-dev` |
+| `python` | ruff (линтер) | `backend-dev`, `app-dev` |
+| `flutter` | flutter SDK — не ставится скриптом, только проверка наличия | `app-dev` |
+| `web` | линтеры/тест-раннеры — в сам проект (package.json), не глобально | `app-dev`, `tester` |
 
 **Опциональные (по требованию задачи):**
 
 | Утилита | Роль | Когда | Установка |
 |---|---|---|---|
-| `semgrep` | `cybersec` | SAST для языков вне Go (Dart, SQL-правила) | `pipx install semgrep` |
+| `semgrep` | `cybersec` | SAST для языков вне покрытия линтеров стека | `pipx install semgrep` |
 | `nmap`, `sqlmap` | `pentester` | Первая пентест-задача на контуре | apt / официальные источники |
 | `ffuf`, `nuclei` | `pentester` | Фаззинг веба, шаблонные проверки | `go install` |
 | `trivy` | `cybersec` | Сканирование образов/зависимостей при наличии CI/docker | GitHub releases |

@@ -1,46 +1,75 @@
 #!/usr/bin/env bash
-# install.sh — установка полного списка обязательных утилит плагина agent-orchestration.
-# Идемпотентно: уже установленное пропускается. Источники — только официальные
-# (apt, pipx, GitHub releases, nodejs.org, npm).
+# install.sh — установка всего необходимого для плагина agent-orchestration.
+#
+# Части:
+#   1. Ядро утилит (всегда): gitleaks, Node.js >= 20, Playwright + Chromium.
+#   2. Стек-профили (по --stack или автодетект): go, postgres, flutter, web, python.
+#   3. Наборы скиллов в ~/.kimi-code/skills/ (по умолчанию gstack).
+#   4. Плагины Kimi Code (по умолчанию superpowers, если не указан другой).
+#
+# Источники — только официальные (apt, pipx, GitHub releases, nodejs.org, npm, git).
+# Идемпотентно: уже установленное пропускается (или обновляется с --force).
 #
 # Использование:
-#   ./install.sh              — полный список
-#   ./install.sh --no-browser — без Playwright/Chromium (экономия ~150 МБ)
-#   ./install.sh --check      — только проверить, ничего не ставить
+#   ./install.sh                          — ядро + автодетект стека + скиллы + superpowers
+#   ./install.sh --stack go,postgres      — явные стек-профили
+#   ./install.sh --no-browser             — без Playwright/Chromium (~150 МБ экономии)
+#   ./install.sh --no-skills --no-plugins — только утилиты
+#   ./install.sh --skills-src <git-url>   — другой источник скиллов
+#   ./install.sh --plugin <git-url>       — добавить плагин (повторяемо; отменяет дефолт)
+#   ./install.sh --force                  — обновить уже установленные скиллы/плагины
+#   ./install.sh --check                  — только проверить, ничего не ставить
 set -euo pipefail
 
+# В некоторых окружениях (cron, неинтерактивные shell) HOME не задан
+: "${HOME:=$(getent passwd "$(id -u)" | cut -d: -f6)}"
+export HOME
+
 WITH_BROWSER=1
+WITH_SKILLS=1
+WITH_PLUGINS=1
+FORCE=0
 CHECK_ONLY=0
-for arg in "$@"; do
-  case "$arg" in
-    --no-browser) WITH_BROWSER=0 ;;
-    --check) CHECK_ONLY=1 ;;
-    *) echo "Неизвестный аргумент: $arg" >&2; exit 1 ;;
+STACKS=""
+SKILLS_SRC="https://github.com/garrytan/gstack"
+PLUGIN_URLS=()
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-browser)  WITH_BROWSER=0 ;;
+    --no-skills)   WITH_SKILLS=0 ;;
+    --no-plugins)  WITH_PLUGINS=0 ;;
+    --force)       FORCE=1 ;;
+    --check)       CHECK_ONLY=1 ;;
+    --stack)       STACKS="$2"; shift ;;
+    --skills-src)  SKILLS_SRC="$2"; shift ;;
+    --plugin)      PLUGIN_URLS+=("$2"); shift ;;
+    *) echo "Неизвестный аргумент: $1" >&2; exit 1 ;;
   esac
+  shift
 done
+# Плагин по умолчанию, если не указан ни один
+if [ ${#PLUGIN_URLS[@]} -eq 0 ]; then
+  PLUGIN_URLS+=("https://github.com/obra/superpowers")
+fi
 
 have() { command -v "$1" >/dev/null 2>&1; }
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 skip() { printf '    пропуск: %s\n' "$*"; }
+warn() { printf '\033[1;33m    внимание:\033[0m %s\n' "$*"; }
 
 # Каталог для бинарей: /usr/local/bin при наличии прав, иначе ~/.local/bin
-if [ -w /usr/local/bin ]; then
-  BIN_DIR=/usr/local/bin
-else
-  BIN_DIR="$HOME/.local/bin"
-  mkdir -p "$BIN_DIR"
-fi
-SUDO=""
-if [ "$(id -u)" -ne 0 ] && have sudo; then SUDO="sudo"; fi
+if [ -w /usr/local/bin ]; then BIN_DIR=/usr/local/bin; else BIN_DIR="$HOME/.local/bin"; mkdir -p "$BIN_DIR"; fi
+SUDO=""; if [ "$(id -u)" -ne 0 ] && have sudo; then SUDO="sudo"; fi
 export PIPX_BIN_DIR="$BIN_DIR"
+KIMI_HOME="${KIMI_CODE_HOME:-$HOME/.kimi-code}"
 
-gh_latest_tag() { # owner/repo -> tag (напр. v2.15.0)
+gh_latest_tag() {
   curl -sSfL "https://api.github.com/repos/$1/releases/latest" | grep -oP '"tag_name":\s*"\K[^"]+'
 }
 
 install_gh_binary() { # repo asset_pattern(%TAG% = тег без v) binary_name
-  local repo="$1" pattern="$2" name="$3"
-  local tag url tmp
+  local repo="$1" pattern="$2" name="$3" tag url tmp
   tag=$(gh_latest_tag "$repo")
   url="https://github.com/$repo/releases/download/$tag/${pattern//%TAG%/${tag#v}}"
   tmp=$(mktemp -d)
@@ -61,6 +90,7 @@ ensure_pipx() {
 
 install_sqlfluff()      { ensure_pipx; pipx install sqlfluff; }
 install_pgcli()         { ensure_pipx; pipx install pgcli; }
+install_ruff()          { ensure_pipx; pipx install ruff; }
 install_golangci_lint() { install_gh_binary golangci/golangci-lint "golangci-lint-%TAG%-linux-amd64.tar.gz" golangci-lint; }
 install_gitleaks()      { install_gh_binary gitleaks/gitleaks "gitleaks_%TAG%_linux_x64.tar.gz" gitleaks; }
 install_gotestsum()     { install_gh_binary gotestyourself/gotestsum "gotestsum_%TAG%_linux_amd64.tar.gz" gotestsum; }
@@ -83,22 +113,27 @@ install_playwright() {
 }
 
 step() { # cmd description install_fn
-  if have "$1"; then skip "$2 ($($1 --version 2>/dev/null | head -1))"; else log "установка: $2"; "$3"; fi
+  if have "$1" && [ "$FORCE" = 0 ]; then
+    skip "$2 ($($1 --version 2>/dev/null | head -1))"
+  else
+    log "установка: $2"; "$3"
+  fi
 }
 
+# ---------- проверка без установки ----------
 if [ "$CHECK_ONLY" = 1 ]; then
-  echo "Проверка наличия утилит:"
-  for t in sqlfluff pgcli golangci-lint gitleaks gotestsum node npm playwright; do
+  echo "Проверка наличия:"
+  for t in gitleaks sqlfluff pgcli golangci-lint gotestsum ruff node npm playwright flutter; do
     if have "$t"; then echo "  OK   $t — $($t --version 2>/dev/null | head -1)"; else echo "  НЕТ  $t"; fi
   done
+  echo "Скиллы ($KIMI_HOME/skills): $(ls "$KIMI_HOME/skills" 2>/dev/null | wc -l) шт."
+  echo "Плагины: $(python3 -c "import json;print(', '.join(p['id'] for p in json.load(open('$KIMI_HOME/plugins/installed.json'))['plugins']))" 2>/dev/null || echo 'нет installed.json')"
   exit 0
 fi
 
-step sqlfluff      "sqlfluff (SQL-линтер, sql-dev)"          install_sqlfluff
-step pgcli         "pgcli (интерактивный SQL CLI, sql-dev)"  install_pgcli
-step golangci-lint "golangci-lint (линтер Go, backend-dev)"  install_golangci_lint
-step gitleaks      "gitleaks (поиск секретов, cybersec)"     install_gitleaks
-step gotestsum     "gotestsum (отчёты go test, tester)"      install_gotestsum
+# ---------- 1. ядро ----------
+log "Ядро утилит"
+step gitleaks "gitleaks (поиск секретов, cybersec)" install_gitleaks
 if have node && [ "$(node -v | grep -oP '\d+' | head -1)" -ge 20 ]; then
   skip "Node.js $(node -v) (>= 20)"
 else
@@ -108,8 +143,106 @@ if [ "$WITH_BROWSER" = 1 ]; then
   step playwright "Playwright + Chromium (tester, app-dev, designer)" install_playwright
 fi
 
+# ---------- 2. стек-профили ----------
+if [ -z "$STACKS" ]; then
+  # автодетект по файлам текущего каталога
+  [ -f go.mod ] && STACKS="$STACKS,go"
+  ls *.sql >/dev/null 2>&1 || [ -d migrations ] && STACKS="$STACKS,postgres"
+  [ -f pubspec.yaml ] && STACKS="$STACKS,flutter"
+  [ -f package.json ] && STACKS="$STACKS,web"
+  { [ -f requirements.txt ] || [ -f pyproject.toml ]; } && STACKS="$STACKS,python"
+  STACKS="${STACKS#,}"
+  [ -n "$STACKS" ] && log "Автодетект стека: $STACKS" || log "Стек не определён автодетектом — только ядро (задайте --stack)"
+fi
+IFS=',' read -ra STACK_LIST <<< "$STACKS"
+for st in "${STACK_LIST[@]}"; do
+  case "$st" in
+    go)
+      step golangci-lint "golangci-lint (линтер Go)" install_golangci_lint
+      step gotestsum "gotestsum (отчёты go test)" install_gotestsum
+      ;;
+    postgres)
+      step sqlfluff "sqlfluff (SQL-линтер)" install_sqlfluff
+      step pgcli "pgcli (интерактивный SQL CLI)" install_pgcli
+      ;;
+    python)
+      step ruff "ruff (линтер Python)" install_ruff
+      ;;
+    flutter)
+      if have flutter; then skip "flutter ($(flutter --version 2>/dev/null | head -1))"; else warn "flutter не найден — установите по https://docs.flutter.dev/get-started/install"; fi
+      ;;
+    web)
+      have node || warn "web-профиль: eslint/тест-раннеры ставятся в сам проект (package.json), не глобально"
+      ;;
+    "") : ;;
+    *) warn "неизвестный стек-профиль: $st (доступны: go, postgres, flutter, web, python)" ;;
+  esac
+done
+
+# ---------- 3. наборы скиллов ----------
+if [ "$WITH_SKILLS" = 1 ]; then
+  log "Скиллы: $SKILLS_SRC → $KIMI_HOME/skills/"
+  tmp=$(mktemp -d)
+  git clone -q --depth 1 "$SKILLS_SRC" "$tmp/pack"
+  mkdir -p "$KIMI_HOME/skills"
+  n=0
+  for d in "$tmp/pack"/*/; do
+    [ -f "$d/SKILL.md" ] || continue
+    name=$(basename "$d")
+    if [ -d "$KIMI_HOME/skills/$name" ] && [ "$FORCE" = 0 ]; then continue; fi
+    rm -rf "$KIMI_HOME/skills/$name"
+    cp -r "$d" "$KIMI_HOME/skills/$name"
+    n=$((n+1))
+  done
+  rm -rf "$tmp"
+  log "скиллов установлено/обновлено: $n (всего в каталоге: $(ls "$KIMI_HOME/skills" | wc -l))"
+fi
+
+# ---------- 4. плагины ----------
+if [ "$WITH_PLUGINS" = 1 ]; then
+  mkdir -p "$KIMI_HOME/plugins/managed"
+  for url in "${PLUGIN_URLS[@]}"; do
+    tmp=$(mktemp -d)
+    git clone -q --depth 1 "$url" "$tmp/plugin"
+    manifest=""
+    [ -f "$tmp/plugin/kimi.plugin.json" ] && manifest="$tmp/plugin/kimi.plugin.json"
+    [ -f "$tmp/plugin/.kimi-plugin/plugin.json" ] && manifest="$tmp/plugin/.kimi-plugin/plugin.json"
+    if [ -z "$manifest" ]; then
+      warn "$url — не Kimi-плагин (нет kimi.plugin.json / .kimi-plugin/plugin.json), пропуск"
+      rm -rf "$tmp"; continue
+    fi
+    pid=$(python3 -c "import json;print(json.load(open('$manifest'))['name'])")
+    dest="$KIMI_HOME/plugins/managed/$pid"
+    if [ -d "$dest" ] && [ "$FORCE" = 0 ]; then
+      skip "плагин $pid уже установлен"; rm -rf "$tmp"; continue
+    fi
+    rm -rf "$dest"; mkdir -p "$dest"; cp -r "$tmp/plugin/." "$dest/"
+    rm -rf "$dest/.git"
+    # регистрация в installed.json (идемпотентный merge)
+    python3 - "$KIMI_HOME/plugins/installed.json" "$pid" "$dest" "$url" <<'EOF'
+import json, sys, datetime, os
+path, pid, dest, url = sys.argv[1:5]
+data = {"version": 1, "plugins": []}
+if os.path.exists(path):
+    data = json.load(open(path))
+data["plugins"] = [p for p in data["plugins"] if p.get("id") != pid]
+data["plugins"].append({
+    "id": pid, "root": dest, "source": "github", "origin": "manual",
+    "enabled": True,
+    "installedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "originalSource": url,
+})
+json.dump(data, open(path, "w"), ensure_ascii=False, indent=2)
+EOF
+    rm -rf "$tmp"
+    log "плагин $pid → $dest (enabled)"
+  done
+  warn "плагины активируются после /reload или новой сессии Kimi Code"
+fi
+
 echo
-log "Готово. Итоговые версии:"
-for t in sqlfluff pgcli golangci-lint gitleaks gotestsum node playwright; do
+log "Готово. Итог:"
+for t in gitleaks sqlfluff pgcli golangci-lint gotestsum ruff node playwright; do
   have "$t" && printf '  %-14s %s\n' "$t" "$($t --version 2>/dev/null | head -1)" || true
 done
