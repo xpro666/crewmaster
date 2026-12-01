@@ -1,0 +1,26 @@
+{
+  "name": "agent-orchestration",
+  "version": "0.1.0",
+  "description": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки с проверками",
+  "skills": "./skills/",
+  "systemPromptPath": "./SYSTEM.md",
+  "sessionStart": {
+    "skill": "orchestration"
+  },
+  "hooks": [
+    {
+      "event": "SubagentStart",
+      "command": "node ./hooks/track-subagents.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "SubagentStop",
+      "command": "node ./hooks/track-subagents.mjs",
+      "timeout": 5
+    }
+  ],
+  "interface": {
+    "displayName": "Agent Orchestration",
+    "shortDescription": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки"
+  }
+}
