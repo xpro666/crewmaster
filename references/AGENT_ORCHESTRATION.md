@@ -268,6 +268,10 @@ graphify, схемы БД, проектирование решения). Отд�
 `config.toml` секцией `[secondary_model]` (сейчас `kimi-code/kimi-for-coding`;
 меняется командой `/secondary-model`).
 
+Effort фолбэка: для `deepseek/deepseek-flash` в `config.toml` установлен
+`default_effort = "low"`. Качество проверено A/B-тестом (2026-12-05): на ревью кода,
+SQL-процедур и edge-cases low находит все ключевые проблемы наравне с high.
+
 ### Признак исчерпания квоты
 
 Ошибка вызова `Agent` / сообщение о rate-limit или недоступности модели. Точного API
