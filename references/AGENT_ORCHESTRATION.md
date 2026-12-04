@@ -263,8 +263,10 @@ graphify, схемы БД, проектирование решения). Отд�
 | Простые правки и объяснения | `activebt/smart` |
 | **API-фолбэк при исчерпании квоты** | `deepseek/deepseek-flash` |
 
-Модели `activebt/*` расходуют квоту. `deepseek/deepseek-flash` — API-модель, дефолтная
-для сабагентов, на квоту не опирается.
+Модели `activebt/*` расходуют квоту. `deepseek/deepseek-flash` — API-модель, на квоту
+не опирается. Системный дефолт для сабагентов (если `model` не передан) задаётся в
+`config.toml` секцией `[secondary_model]` (сейчас `kimi-code/kimi-for-coding`;
+меняется командой `/secondary-model`).
 
 ### Признак исчерпания квоты
 
