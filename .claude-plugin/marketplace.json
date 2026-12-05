@@ -1,16 +1,22 @@
 {
-  "name": "agent-orchestration",
+  "name": "crewmaster",
   "owner": {
-    "name": "agent-orchestration contributors"
+    "name": "crewmaster contributors"
   },
   "plugins": [
     {
-      "name": "agent-orchestration",
+      "name": "crewmaster",
       "source": "./",
-      "description": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки с обязательными проверками",
-      "version": "0.6.0",
+      "description": "Экипаж AI-агентов: делегирование, фон, цепочки, обязательные проверки тестов и безопасности",
+      "version": "0.7.0",
       "license": "MIT",
-      "keywords": ["agents", "orchestration", "workflow", "testing", "security"]
+      "keywords": [
+        "agents",
+        "orchestration",
+        "workflow",
+        "testing",
+        "security"
+      ]
     }
   ]
 }

@@ -1,6 +1,8 @@
-# agent-orchestration
+# crewmaster
 
-Плагин Kimi Code: глобальный протокол оркестрации сабагентов.
+**Экипаж постоянных AI-агентов для Kimi Code и Claude Code.** Оркестратор планирует
+и делегирует, агенты исполняют: фон без блокировки чата, цепочки задач с общим
+итогом, обязательные проверки тестов и безопасности в каждом цикле разработки.
 
 Главная сессия — оркестратор и планировщик; исполнение делегируется штату
 универсальных агентов с постоянными сессиями (resume-by-default), учётом квот
@@ -15,13 +17,13 @@
 
 | Роль | Тип | Модель | Миссия | Скилл брифинга |
 |---|---|---|---|---|
-| `sql-dev` | coder | `activebt/coding` | SQL-разработка: схемы, процедуры, триггеры, RLS, миграции | `/skill:agent-orchestration:sql-dev` |
-| `designer` | coder | `activebt/smart-thinking` | UI/UX: макеты, дизайн-системы, прототипы | `/skill:agent-orchestration:designer` |
-| `backend-dev` | coder | `activebt/coding` | Бэкенд: API, сервисы, интеграции | `/skill:agent-orchestration:backend-dev` |
-| `app-dev` | coder | `activebt/coding` | Приложения: фронтенд, десктоп, мобильные | `/skill:agent-orchestration:app-dev` |
-| `tester` | coder | `activebt/coding` | Независимый прогон: сборки, тесты, E2E | `/skill:agent-orchestration:tester` |
-| `cybersec` | explore | `activebt/smart-thinking` | Ревью безопасности (read-only) | `/skill:agent-orchestration:cybersec` |
-| `pentester` | coder | `activebt/smart-thinking` | Адверсариальные проверки: обход защит, инъекции, фаззинг | `/skill:agent-orchestration:pentester` |
+| `sql-dev` | coder | `activebt/coding` | SQL-разработка: схемы, процедуры, триггеры, RLS, миграции | `/skill:crewmaster:sql-dev` |
+| `designer` | coder | `activebt/smart-thinking` | UI/UX: макеты, дизайн-системы, прототипы | `/skill:crewmaster:designer` |
+| `backend-dev` | coder | `activebt/coding` | Бэкенд: API, сервисы, интеграции | `/skill:crewmaster:backend-dev` |
+| `app-dev` | coder | `activebt/coding` | Приложения: фронтенд, десктоп, мобильные | `/skill:crewmaster:app-dev` |
+| `tester` | coder | `activebt/coding` | Независимый прогон: сборки, тесты, E2E | `/skill:crewmaster:tester` |
+| `cybersec` | explore | `activebt/smart-thinking` | Ревью безопасности (read-only) | `/skill:crewmaster:cybersec` |
+| `pentester` | coder | `activebt/smart-thinking` | Адверсариальные проверки: обход защит, инъекции, фаззинг | `/skill:crewmaster:pentester` |
 
 Архитектура и разведка кода — в основной сессии, делает оркестратор.
 Ограничения (контур, режим доступа, границы БД/модулей) — на уровне задачи;
@@ -30,11 +32,11 @@
 ## Установка
 
 Один скрипт ставит всё: утилиты (ядро + стек-профили), наборы скиллов, плагины
-и сам плагин agent-orchestration. Поддерживаемые агенты: **Kimi Code** и
+и сам плагин crewmaster. Поддерживаемые агенты: **Kimi Code** и
 **Claude Code**.
 
 ```bash
-git clone <url-репозитория> && cd agent-orchestration
+git clone <url-репозитория> && cd crewmaster
 ./install.sh                          # всё: kimi (+ claude, если найден ~/.claude или CLI)
 ./install.sh --target kimi            # только Kimi Code
 ./install.sh --target claude          # только Claude Code
@@ -56,7 +58,7 @@ git clone <url-репозитория> && cd agent-orchestration
    `python` → ruff; `flutter`/`web` — проверка/указания.
 3. **Скиллы** — набор gstack (~143k ⭐); источник меняется флагом `--skills-src`.
 4. **Плагины** — если не указан иное (`--plugin`), ставится **superpowers** (~331k ⭐).
-5. **Self-install** — сам плагин agent-orchestration.
+5. **Self-install** — сам плагин crewmaster.
 
 Скрипт идемпотентен, ставит из официальных источников (apt, pipx, GitHub releases,
 nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/bin` без root).
@@ -87,16 +89,16 @@ nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/
 
 ```
 /plugin marketplace add <путь-к-репозиторию-или-git-url>
-/plugin install agent-orchestration@agent-orchestration
+/plugin install crewmaster@crewmaster
 ```
 
 **Вариант 2 — файлово, через `./install.sh --target claude`** (неинтерактивно,
 подходит для скриптов и CI):
 
-- Плагин копируется в `~/.claude/agent-orchestration/`; скиллы (роли + gstack +
+- Плагин копируется в `~/.claude/crewmaster/`; скиллы (роли + gstack +
   superpowers) → `~/.claude/skills/`.
 - Ядро правил подключается через `@import` в `~/.claude/CLAUDE.md` (маркированный
-  блок `<!-- agent-orchestration:start/end -->`, идемпотентно).
+  блок `<!-- crewmaster:start/end -->`, идемпотентно).
 - Хук журналирования сабагентов добавляется в `~/.claude/settings.json`
   (`SubagentStop`, merge без затирания существующих хуков).
 

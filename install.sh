@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh — установка всего необходимого для плагина agent-orchestration.
+# install.sh — установка всего необходимого для плагина crewmaster.
 # Поддерживаемые агенты: Kimi Code и Claude Code.
 #
 # Части:
@@ -7,7 +7,7 @@
 #   2. Стек-профили (по --stack или автодетект): go, postgres, flutter, web, python.
 #   3. Наборы скиллов (по умолчанию gstack) — в каталог скиллов агента.
 #   4. Плагины (по умолчанию superpowers, если не указан другой).
-#   5. Сам плагин agent-orchestration (self-install, файлово).
+#   5. Сам плагин crewmaster (self-install, файлово).
 #
 # Источники — только официальные (apt, pipx, GitHub releases, nodejs.org, npm, git).
 # Идемпотентно: уже установленное пропускается (обновление — --force).
@@ -273,14 +273,14 @@ if [ "$DO_KIMI" = 1 ]; then
     for url in "${PLUGIN_URLS[@]}"; do install_kimi_plugin "$url"; done
   fi
   if [ "$WITH_SELF" = 1 ]; then
-    dest="$KIMI_HOME/plugins/managed/agent-orchestration"
+    dest="$KIMI_HOME/plugins/managed/crewmaster"
     if [ -d "$dest" ] && [ "$FORCE" = 0 ]; then
-      skip "плагин agent-orchestration уже установлен"
+      skip "плагин crewmaster уже установлен"
     else
       rm -rf "$dest"; mkdir -p "$dest"
       (cd "$PLUGIN_DIR" && tar -cf - --exclude=.git .) | tar -xf - -C "$dest"
-      kimi_register_plugin "agent-orchestration" "$dest" "self"
-      log "плагин agent-orchestration → $dest (enabled; /reload или новая сессия)"
+      kimi_register_plugin "crewmaster" "$dest" "self"
+      log "плагин crewmaster → $dest (enabled; /reload или новая сессия)"
     fi
   fi
 fi
@@ -289,22 +289,22 @@ fi
 if [ "$DO_CLAUDE" = 1 ]; then
   log "Claude Code ($CLAUDE_HOME)"
   mkdir -p "$CLAUDE_HOME/skills"
-  self_dest="$CLAUDE_HOME/agent-orchestration"
+  self_dest="$CLAUDE_HOME/crewmaster"
   if [ "$WITH_SELF" = 1 ]; then
     # сам плагин — каталогом рядом с конфигом Claude
     if [ -d "$self_dest" ] && [ "$FORCE" = 0 ]; then
-      skip "agent-orchestration уже в $self_dest"
+      skip "crewmaster уже в $self_dest"
     else
       rm -rf "$self_dest"; mkdir -p "$self_dest"
       (cd "$PLUGIN_DIR" && tar -cf - --exclude=.git .) | tar -xf - -C "$self_dest"
-      log "agent-orchestration → $self_dest"
+      log "crewmaster → $self_dest"
     fi
     # инструкции — через @import в CLAUDE.md (маркированный блок, идемпотентно)
     python3 - "$CLAUDE_HOME/CLAUDE.md" "$self_dest" <<'EOF'
 import sys, os
 path, dest = sys.argv[1:3]
-start, end = "<!-- agent-orchestration:start -->", "<!-- agent-orchestration:end -->"
-block = f"{start}\n# Оркестрация агентов (плагин agent-orchestration)\n@{dest}/SYSTEM.md\n{end}"
+start, end = "<!-- crewmaster:start -->", "<!-- crewmaster:end -->"
+block = f"{start}\n# Оркестрация агентов (плагин crewmaster)\n@{dest}/SYSTEM.md\n{end}"
 text = open(path).read() if os.path.exists(path) else ""
 if start in text:
     text = text[:text.index(start)] + block + text[text.index(end) + len(end):]
@@ -352,4 +352,4 @@ for t in gitleaks sqlfluff pgcli golangci-lint gotestsum ruff node playwright; d
   have "$t" && printf '  %-14s %s\n' "$t" "$($t --version 2>/dev/null | head -1)" || true
 done
 [ "$DO_KIMI" = 1 ] && echo "  Kimi Code:   скиллы $(ls "$KIMI_HOME/skills" 2>/dev/null | wc -l), плагины: $(python3 -c "import json;print(', '.join(p['id'] for p in json.load(open('$KIMI_HOME/plugins/installed.json'))['plugins']))" 2>/dev/null || echo '?')"
-[ "$DO_CLAUDE" = 1 ] && echo "  Claude Code: скиллы $(ls "$CLAUDE_HOME/skills" 2>/dev/null | wc -l), плагин в $CLAUDE_HOME/agent-orchestration"
+[ "$DO_CLAUDE" = 1 ] && echo "  Claude Code: скиллы $(ls "$CLAUDE_HOME/skills" 2>/dev/null | wc -l), плагин в $CLAUDE_HOME/crewmaster"

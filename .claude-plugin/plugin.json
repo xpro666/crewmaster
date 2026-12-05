@@ -1,10 +1,16 @@
 {
-  "name": "agent-orchestration",
-  "version": "0.6.0",
-  "description": "Протокол оркестрации сабагентов: роли, сессии, квоты, цикл разработки с обязательными проверками",
+  "name": "crewmaster",
+  "version": "0.7.0",
+  "description": "Экипаж постоянных AI-агентов: оркестратор планирует и делегирует, агенты исполняют. Фон без блокировки чата, цепочки задач с общим итогом, обязательные проверки тестов и безопасности в каждом цикле разработки",
   "author": {
-    "name": "agent-orchestration contributors"
+    "name": "crewmaster contributors"
   },
   "license": "MIT",
-  "keywords": ["agents", "orchestration", "workflow", "testing", "security"]
+  "keywords": [
+    "agents",
+    "orchestration",
+    "workflow",
+    "testing",
+    "security"
+  ]
 }

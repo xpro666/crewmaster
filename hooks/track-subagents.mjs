@@ -1,4 +1,4 @@
-// Хук плагина agent-orchestration: журналирование событий сабагентов.
+// Хук плагина crewmaster: журналирование событий сабагентов.
 // События SubagentStart/SubagentStop (observation-only) → JSONL-журнал
 // <проект>/.kimi/agent-events.jsonl. Оркестратор сверяет с ним реестр
 // .kimi/agent-registry.md. Fail-open: любые ошибки игнорируются.
