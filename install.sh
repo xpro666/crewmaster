@@ -408,3 +408,5 @@ done
 [ "$DO_CLAUDE" = 1 ] && echo "  Claude Code: skills $(ls "$CLAUDE_HOME/skills" 2>/dev/null | wc -l), plugin in $CLAUDE_HOME/crewmaster"
 [ "$DO_KILO" = 1 ] && echo "  Kilo Code:   rules $(ls "$KILO_HOME/rules" 2>/dev/null | wc -l)"
 [ "$DO_CODEX" = 1 ] && echo "  Codex:       AGENTS.md in $CODEX_HOME"
+
+exit 0
