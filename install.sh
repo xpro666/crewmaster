@@ -204,7 +204,7 @@ if os.path.exists(path):
 data["plugins"] = [p for p in data["plugins"] if p.get("id") != pid]
 now = datetime.datetime.now(datetime.timezone.utc).isoformat()
 data["plugins"].append({
-    "id": pid, "root": dest, "source": "local", "origin": "manual",
+    "id": pid, "root": dest, "source": "local-path", "origin": "manual",
     "enabled": True, "installedAt": now, "updatedAt": now, "originalSource": url,
 })
 json.dump(data, open(path, "w"), ensure_ascii=False, indent=2)
