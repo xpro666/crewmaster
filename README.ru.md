@@ -1,5 +1,7 @@
 # crewmaster
 
+**Репозиторий:** https://github.com/xpro666/crewmaster · **Лицензия:** MIT
+
 > **English documentation: [README.md](README.md)** — protocol references: `references/AGENT_ORCHESTRATION.md`, `references/AGENT_TOOLING.md`
 
 **Экипаж постоянных AI-агентов для Kimi Code и Claude Code.** Оркестратор планирует
@@ -38,7 +40,7 @@
 **Claude Code**.
 
 ```bash
-git clone <url-репозитория> && cd crewmaster
+git clone https://github.com/xpro666/crewmaster.git && cd crewmaster
 ./install.sh                          # всё: kimi (+ claude, если найден ~/.claude или CLI)
 ./install.sh --target kimi            # только Kimi Code
 ./install.sh --target claude          # только Claude Code
@@ -71,7 +73,7 @@ nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/
 **Вариант 1 — через менеджер плагинов (TUI):**
 
 ```
-/plugins install <путь-к-репозиторию-или-git-url>
+/plugins install https://github.com/xpro666/crewmaster
 /reload
 ```
 
@@ -90,7 +92,7 @@ nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/
 `.claude-plugin/marketplace.json`, поэтому ставится как маркетплейс:
 
 ```
-/plugin marketplace add <путь-к-репозиторию-или-git-url>
+/plugin marketplace add xpro666/crewmaster
 /plugin install crewmaster@crewmaster
 ```
 

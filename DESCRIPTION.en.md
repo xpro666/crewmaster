@@ -1,5 +1,7 @@
 # Project description (English, for sharing)
 
+Repository: https://github.com/xpro666/crewmaster
+
 ## Short (GitHub About)
 
 Crewmaster — a crew of persistent AI agents for coding CLIs (Kimi Code, Claude

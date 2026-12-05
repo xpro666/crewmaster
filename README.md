@@ -1,5 +1,7 @@
 # crewmaster
 
+**Repository:** https://github.com/xpro666/crewmaster · **License:** MIT
+
 > **Русская документация: [README.ru.md](README.ru.md)** — протокол: `references/AGENT_ORCHESTRATION.ru.md`, `references/AGENT_TOOLING.ru.md`
 
 **A crew of persistent AI agents for Kimi Code and Claude Code.** The orchestrator
@@ -39,7 +41,7 @@ plugins, and the crewmaster plugin itself. Supported agents: **Kimi Code** and
 **Claude Code**.
 
 ```bash
-git clone <repo-url> && cd crewmaster
+git clone https://github.com/xpro666/crewmaster.git && cd crewmaster
 ./install.sh                          # everything: kimi (+ claude if ~/.claude or CLI found)
 ./install.sh --target kimi            # Kimi Code only
 ./install.sh --target claude          # Claude Code only
@@ -72,7 +74,7 @@ nodejs.org, npm, git), and installs binaries to `/usr/local/bin`
 **Option 1 — plugin manager (TUI):**
 
 ```
-/plugins install <path-or-git-url>
+/plugins install https://github.com/xpro666/crewmaster
 /reload
 ```
 
@@ -92,7 +94,7 @@ subagent start/stop events.
 `.claude-plugin/marketplace.json`, so it installs as a marketplace:
 
 ```
-/plugin marketplace add <path-or-git-url>
+/plugin marketplace add xpro666/crewmaster
 /plugin install crewmaster@crewmaster
 ```
 
@@ -153,7 +155,7 @@ references/
 ## Updating
 
 Kimi Code plugins run from a managed copy (`~/.kimi-code/plugins/managed/`).
-After editing the repository: `/plugins install <path>` again + `/reload`,
+After editing the repository: `./install.sh --force`, or `/plugins install` again + `/reload`,
 or `./install.sh --force`.
 
 ## License
