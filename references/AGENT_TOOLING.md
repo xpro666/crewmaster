@@ -1,16 +1,16 @@
-# Инструменты и скиллы по ролям агентов
+# Skills and tools by agent role
 
-**Глобальный документ, независимый от проекта.** Живёт в плагине `crewmaster`
-(`references/AGENT_TOOLING.md`). Анализ полезных скиллов (уже установленных) и внешних
-инструментов для каждой роли из `references/AGENT_ORCHESTRATION.md` (тот же плагин).
-Звёзды GitHub — по состоянию на 2026-12-01 (GitHub API).
+**Global document, project-independent.** Lives in the `crewmaster` plugin
+(`references/AGENT_TOOLING.md`). Analysis of useful skills (already installed) and
+external tools for each role from `references/AGENT_ORCHESTRATION.md` (same plugin).
+GitHub stars — as of 2026-12-01 (GitHub API). Russian version: `AGENT_TOOLING.ru.md`.
 
-Использование: оркестратор при создании агента (или выдаче задания через `resume`)
-указывает в брифе релевантные скиллы и инструменты из таблицы роли.
+Usage: when creating an agent (or issuing a task via `resume`) the orchestrator
+points out role-relevant skills and tools from the role's table in the brief.
 
-## Сводка: топ-выбор по ролям
+## Summary: top picks per role
 
-| Роль | Установленные скиллы (ключевые) | Внешний топ по звёздам |
+| Role | Installed skills (key) | External top by stars |
 |---|---|---|
 | `sql-dev` | supabase | postgres 23k, pgcli 13k, sqlfluff 10k |
 | `designer` | impeccable, ui-ux-pro-max, gsap-*, diagram | excalidraw 137k, tailwind 99k, storybook 92k |
@@ -18,198 +18,202 @@
 | `app-dev` | frontend-patterns, ui-ux-pro-max, ios-*, windows-desktop-e2e | react 253k, flutter 182k, vite 84k |
 | `tester` | tdd-workflow, e2e-testing, browser-qa, ai-regression-testing | playwright 101k, cypress 51k, k6 32k |
 | `cybersec` | security-review, security-audit, production-audit | trivy 40k, gitleaks 31k, semgrep 18k |
-| `pentester` | security-review + весь MCP `rea` (frida/gdb/rizin/adb) | metasploit 40k, sqlmap 39k, nuclei 33k |
+| `pentester` | security-review + the whole `rea` MCP (frida/gdb/rizin/adb) | metasploit 40k, sqlmap 39k, nuclei 33k |
 
-Сквозное: фреймворк скиллов superpowers (⭐ 331k), MCP `memory` (заметки между сессиями),
-MCP `graphify`/`codegraph` (навигация по коду — в основном оркестратор).
+Cross-cutting: the superpowers skills framework (⭐ 331k), MCP `memory` (notes
+between sessions), MCP `graphify`/`codegraph` (code navigation — mainly for the
+orchestrator).
 
-## Наборы скиллов и плагины
+## Skill packs and plugins
 
-Упоминаемые в этом документе скиллы (`impeccable`, `tdd-workflow`, `security-review`,
-`gsap-*` и др.) и плагины ставятся тем же `install.sh`:
+The skills mentioned in this document (`impeccable`, `tdd-workflow`,
+`security-review`, `gsap-*` and others) and plugins are installed by the same
+`install.sh`:
 
-- **Скиллы** — набор gstack (`github.com/garrytan/gstack`, ~143k ⭐) → копируются в
-  `~/.kimi-code/skills/`; другой источник — флагом `--skills-src <git-url>`.
-- **Плагины** — по умолчанию **superpowers** (`github.com/obra/superpowers`,
-  ~331k ⭐), если не указан другой флагом `--plugin <git-url>` (повторяемо).
-  Плагин регистрируется в `~/.kimi-code/plugins/installed.json` и активируется
-  после `/reload` или новой сессии.
+- **Skills** — the gstack pack (`github.com/garrytan/gstack`, ~143k ⭐) is copied to
+  the agent's skills directory; another source via `--skills-src <git-url>`.
+- **Plugins** — by default **superpowers** (`github.com/obra/superpowers`, ~331k ⭐)
+  unless another is specified via `--plugin <git-url>` (repeatable). For Kimi Code
+  the plugin is registered in `~/.kimi-code/plugins/installed.json` and activates
+  after `/reload` or a new session; for Claude Code plugins are installed as skill
+  packs (non-interactive), with the full plugin installation available via `/plugin`
+  in the TUI.
 
-## `sql-dev` — SQL-разработчик
+## `sql-dev` — SQL developer
 
-**Установленное:**
-- Скилл `supabase:supabase` — верификация схемы и функций, диагностика SQLSTATE.
-  Применим, если в контуре появится Supabase; для самостоятельных PostgreSQL — частично.
-- Утилиты БД текущего проекта (из его `AGENTS.md`, обязательные в брифе) — оркестратор
-  перечисляет их агенту в брифе под конкретный проект.
+**Installed:**
+- Skill `supabase:supabase` — schema and function verification, SQLSTATE diagnostics.
+  Applicable if Supabase appears in the environment; for standalone PostgreSQL — partially.
+- The current project's DB utilities (from its `AGENTS.md`, mandatory in the brief) —
+  the orchestrator lists them in the agent's brief per project.
 
-**Внешние инструменты:**
+**External tools:**
 
-| Инструмент | ⭐ | Назначение |
+| Tool | ⭐ | Purpose |
 |---|---:|---|
-| `postgres/postgres` | 23 022 | Исходники/документация СУБД — референс по поведению |
-| `dbcli/pgcli` | 13 464 | CLI с автодополнением — ручная отладка запросов |
-| `sqlfluff/sqlfluff` | 10 039 | SQL-линтер (стиль, ошибки) — в самопроверку цикла |
-| `crystaldba/postgres-mcp` | 3 511 | MCP-сервер PostgreSQL (анализ, EXPLAIN) — кандидат на установку |
+| `postgres/postgres` | 23 022 | DBMS sources/docs — behavior reference |
+| `dbcli/pgcli` | 13 464 | CLI with autocompletion — manual query debugging |
+| `sqlfluff/sqlfluff` | 10 039 | SQL linter (style, errors) — cycle self-check |
+| `crystaldba/postgres-mcp` | 3 511 | PostgreSQL MCP server (analysis, EXPLAIN) — install candidate |
 
-## `designer` — Дизайнер
+## `designer` — Designer
 
-**Установленное:** скиллы `impeccable` (аудит/полировка интерфейсов), `ui-ux-pro-max`,
-`design-consultation`, `design-html`, `design-motion`, `design-review`, `design-shotgun`,
-`design-taste-frontend`, `diagram` (excalidraw-схемы), `frontend-slides`, семейство `gsap-*`
-(анимации: core/react/scrolltrigger/timeline и др.), MCP `vision` (describe_image —
-разбор скриншотов), `browse`/`open-gstack-browser` (предпросмотр в браузере).
+**Installed:** skills `impeccable` (interface audit/polish), `ui-ux-pro-max`,
+`design-consultation`, `design-html`, `design-motion`, `design-review`,
+`design-shotgun`, `design-taste-frontend`, `diagram` (excalidraw diagrams),
+`frontend-slides`, the `gsap-*` family (animations: core/react/scrolltrigger/timeline
+and others), MCP `vision` (describe_image — screenshot analysis),
+`browse`/`open-gstack-browser` (browser preview).
 
-**Внешние инструменты:**
+**External tools:**
 
-| Инструмент | ⭐ | Назначение |
+| Tool | ⭐ | Purpose |
 |---|---:|---|
-| `excalidraw/excalidraw` | 136 672 | Схемы/наброски (поддержан скиллом `diagram`) |
-| `tailwindlabs/tailwindcss` | 99 048 | CSS-фреймворк для прототипов |
-| `storybookjs/storybook` | 91 833 | Каталог компонентов, изолированная разработка UI |
-| `GLips/Figma-Context-MCP` | 16 354 | MCP к Figma — кандидат, если появится Figma в процессе |
+| `excalidraw/excalidraw` | 136 672 | Diagrams/sketches (supported by the `diagram` skill) |
+| `tailwindlabs/tailwindcss` | 99 048 | CSS framework for prototypes |
+| `storybookjs/storybook` | 91 833 | Component catalog, isolated UI development |
+| `GLips/Figma-Context-MCP` | 16 354 | Figma MCP — candidate if Figma appears in the process |
 
-## `backend-dev` — Разработчик бэкенда
+## `backend-dev` — Backend developer
 
-**Установленное:** скиллы `backend-patterns`, `api-design` (REST-конвенции),
-`error-handling` (типизированные ошибки, ретраи, circuit breaker), `mcp-server-patterns`,
-`documentation-lookup` (актуальные доки библиотек), `tdd-workflow`; MCP `graphify`/
-`codegraph` (навигация по коду), MCP `memory`.
+**Installed:** skills `backend-patterns`, `api-design` (REST conventions),
+`error-handling` (typed errors, retries, circuit breaker), `mcp-server-patterns`,
+`documentation-lookup` (up-to-date library docs), `tdd-workflow`; MCP `graphify`/
+`codegraph` (code navigation), MCP `memory`.
 
-**Внешние инструменты (пример: Go-стек):**
+**External tools (example: Go stack):**
 
-| Инструмент | ⭐ | Назначение |
+| Tool | ⭐ | Purpose |
 |---|---:|---|
-| `gin-gonic/gin` | 89 645 | HTTP-фреймворк (если нужен лёгкий REST) |
-| `stretchr/testify` | 26 270 | Ассерты/моки в тестах — стандарт |
-| `grpc/grpc-go` | 23 135 | gRPC-сервисы |
-| `golangci/golangci-lint` | 19 563 | Линтер — в самопроверку цикла |
-| `golang-migrate/migrate` | 19 123 | Миграции БД из Go-сервисов |
+| `gin-gonic/gin` | 89 645 | HTTP framework (if lightweight REST is needed) |
+| `stretchr/testify` | 26 270 | Assertions/mocks in tests — the standard |
+| `grpc/grpc-go` | 23 135 | gRPC services |
+| `golangci/golangci-lint` | 19 563 | Linter — cycle self-check |
+| `golang-migrate/migrate` | 19 123 | DB migrations from Go services |
 
-## `app-dev` — Разработчик приложений
+## `app-dev` — Application developer
 
-**Установленное:** скиллы `frontend-patterns`, `ui-ux-pro-max`, семейство `gsap-*`,
-`ios-fix`/`ios-qa`/`ios-design-review`/`ios-clean`/`ios-sync` (iOS-линейка),
-`windows-desktop-e2e` (pywinauto — E2E десктопа Windows), `nextjs-turbopack`,
-`design-taste-frontend`; MCP `vision` (скриншоты экранов).
+**Installed:** skills `frontend-patterns`, `ui-ux-pro-max`, the `gsap-*` family,
+`ios-fix`/`ios-qa`/`ios-design-review`/`ios-clean`/`ios-sync` (iOS line),
+`windows-desktop-e2e` (pywinauto — Windows desktop E2E), `nextjs-turbopack`,
+`design-taste-frontend`; MCP `vision` (screen screenshots).
 
-**Внешние инструменты:**
+**External tools:**
 
-| Инструмент | ⭐ | Назначение |
+| Tool | ⭐ | Purpose |
 |---|---:|---|
-| `facebook/react` | 253 007 | Веб-фронтенд (если появится web-стек) |
-| `flutter/flutter` | 181 512 | Кроссплатформенный UI (фронт/десктоп/мобильные) — `flutter test` в цикле |
-| `vitejs/vite` | 84 252 | Сборка веб-фронтенда |
-| `microsoft/playwright` | 101 491 | E2E для web-части (общий с `tester`) |
+| `facebook/react` | 253 007 | Web frontend (if a web stack appears) |
+| `flutter/flutter` | 181 512 | Cross-platform UI (front/desktop/mobile) — `flutter test` in the cycle |
+| `vitejs/vite` | 84 252 | Web frontend build |
+| `microsoft/playwright` | 101 491 | E2E for the web part (shared with `tester`) |
 
-## `tester` — Тестировщик
+## `tester` — Tester
 
-**Установленное:** скиллы `tdd-workflow` / `test-driven-development`, `e2e-testing`
-(Playwright-шаблоны, Page Object), `browser-qa` (пост-деплой проверки UI),
+**Installed:** skills `tdd-workflow` / `test-driven-development`, `e2e-testing`
+(Playwright templates, Page Object), `browser-qa` (post-deploy UI checks),
 `ai-regression-testing`, `qa` / `qa-only`, `test-audit`, `verification-loop`,
-`verification-before-completion`; MCP `stands` (поднятие стендов: `stand_create`,
-`stand_run`, `stand_status`) и `rea` capture-сценарии (запись UI-сеансов).
+`verification-before-completion`; MCP `stands` (stand management: `stand_create`,
+`stand_run`, `stand_status`) and `rea` capture scenarios (UI session recording).
 
-**Инфраструктура стендов:** если в контуре есть стенды с веб-доступом (например, noVNC),
-`tester` может автоматизировать браузер против них через Playwright: UI стенда,
-веб-интерфейсы, визуальные проверки со скриншотами (разбор — MCP `vision`).
-Адреса и доступы к стендам оркестратор передаёт в брифе под конкретную задачу.
+**Stand infrastructure:** if the environment has stands with web access (e.g.,
+noVNC), `tester` can drive a browser against them via Playwright: stand UI, web
+interfaces, visual checks with screenshots (analysis — MCP `vision`). Stand
+addresses and credentials are passed by the orchestrator in the brief per task.
 
-**Внешние инструменты:**
+**External tools:**
 
-| Инструмент | ⭐ | Назначение |
+| Tool | ⭐ | Purpose |
 |---|---:|---|
-| `microsoft/playwright` | 101 491 | E2E браузера — основной выбор |
-| `cypress-io/cypress` | 51 059 | Альтернатива Playwright для web |
-| `grafana/k6` | 32 450 | Нагрузочное тестирование API |
-| `gotestyourself/gotestsum` | 2 743 | Читаемый вывод `go test`, junit-отчёты |
+| `microsoft/playwright` | 101 491 | Browser E2E — primary choice |
+| `cypress-io/cypress` | 51 059 | Playwright alternative for web |
+| `grafana/k6` | 32 450 | API load testing |
+| `gotestyourself/gotestsum` | 2 743 | Readable `go test` output, junit reports |
 
-## `cybersec` — Кибербез
+## `cybersec` — Cybersec
 
-**Установленное:** скиллы `security-review` (чек-лист при добавлении auth, ввода,
-секретов, платежей), `security-audit` (аудит инфраструктуры: секреты, токены, PostgreSQL,
-Docker, SSH), `production-audit` (production-readiness по локальным свидетельствам),
-`cso`.
+**Installed:** skills `security-review` (checklist for auth, input, secrets,
+payments), `security-audit` (infrastructure audit: secrets, tokens, PostgreSQL,
+Docker, SSH), `production-audit` (production readiness from local evidence), `cso`.
 
-**Внешние инструменты:**
+**External tools:**
 
-| Инструмент | ⭐ | Назначение |
+| Tool | ⭐ | Purpose |
 |---|---:|---|
-| `aquasecurity/trivy` | 39 932 | Сканер уязвимостей зависимостей/образов/конфигов |
-| `gitleaks/gitleaks` | 31 468 | Поиск секретов в git-истории и коде |
-| `semgrep/semgrep` | 18 112 | SAST по правилам (Go, SQL-инъекции, Dart) |
-| `zaproxy/zaproxy` | 16 339 | OWASP ZAP — DAST для API/веба |
-| `securego/gosec` | 9 031 | Статический анализ безопасности Go |
+| `aquasecurity/trivy` | 39 932 | Vulnerability scanner for dependencies/images/configs |
+| `gitleaks/gitleaks` | 31 468 | Secret search in git history and code |
+| `semgrep/semgrep` | 18 112 | SAST by rules (Go, SQL injections, Dart) |
+| `zaproxy/zaproxy` | 16 339 | OWASP ZAP — DAST for API/web |
+| `securego/gosec` | 9 031 | Go security static analysis |
 
-## `pentester` — Хакер-тестировщик
+## `pentester` — Pentester
 
-**Установленное:** MCP `rea` — полный набор реверса и динамического анализа:
+**Installed:** MCP `rea` — a full reverse-engineering and dynamic analysis kit:
 frida (`instrument_with_frida`, `load_frida_script`, `observe_native_calls`),
-gdb/rizin-сессии, adb (мобильные пакеты, logcat), декомпиляция, xrefs, сравнение
-версий приложений. Скиллы `security-review`, `cso`.
+gdb/rizin sessions, adb (mobile packages, logcat), decompilation, xrefs,
+application version comparison. Skills `security-review`, `cso`.
 
-**Внешние инструменты:**
+**External tools:**
 
-| Инструмент | ⭐ | Назначение |
+| Tool | ⭐ | Purpose |
 |---|---:|---|
-| `rapid7/metasploit-framework` | 39 724 | Эксплуатация, проверка уязвимостей |
-| `sqlmapproject/sqlmap` | 39 098 | SQL-инъекции — прямая проверка процедур/API проекта |
-| `projectdiscovery/nuclei` | 33 481 | Сканирование по шаблонам (API, misconfig) |
-| `frida/frida` | 23 098 | Динамическая инструментация (через MCP `rea`) |
-| `ffuf/ffuf` | 17 144 | Фаззинг веб-эндпоинтов |
-| `nmap/nmap` | 14 159 | Сетевое сканирование контура |
-| `rizinorg/rizin` | 4 266 | Реверс бинарей (через MCP `rea`) |
+| `rapid7/metasploit-framework` | 39 724 | Exploitation, vulnerability verification |
+| `sqlmapproject/sqlmap` | 39 098 | SQL injections — direct check of project procedures/APIs |
+| `projectdiscovery/nuclei` | 33 481 | Template scanning (API, misconfig) |
+| `frida/frida` | 23 098 | Dynamic instrumentation (via MCP `rea`) |
+| `ffuf/ffuf` | 17 144 | Web endpoint fuzzing |
+| `nmap/nmap` | 14 159 | Environment network scanning |
+| `rizinorg/rizin` | 4 266 | Binary reversing (via MCP `rea`) |
 
-## Пробелы и кандидаты на дооснащение
+## Gaps and candidates for enhancement
 
-- **MCP к PostgreSQL** (`crystaldba/postgres-mcp`, 3.5k) — даст `sql-dev` и `cybersec`
-  структурированный доступ к схеме/EXPLAIN без самописных обёрток. Кандидат №1.
-- **Figma MCP** (16k) — актуален только если в процессе появится Figma.
-- Нагрузочное (`k6`, 32k) — появляется в брифе `tester` только для задач производительности.
+- **PostgreSQL MCP** (`crystaldba/postgres-mcp`, 3.5k) — gives `sql-dev` and
+  `cybersec` structured access to schema/EXPLAIN without custom wrappers. Candidate #1.
+- **Figma MCP** (16k) — relevant only if Figma appears in the process.
+- Load testing (`k6`, 32k) — appears in the `tester` brief only for performance tasks.
 
-## Необходимые утилиты
+## Required utilities
 
-Автоматическая установка — скриптом `install.sh` из корня плагина: ядро всегда,
-стек-профили — по `--stack` или автодетекту (go.mod → go, pubspec.yaml → flutter,
+Automatic installation — via `install.sh` from the plugin root: core always,
+stack profiles via `--stack` or autodetect (go.mod → go, pubspec.yaml → flutter,
 package.json → web, requirements.txt/pyproject.toml → python, *.sql/migrations →
-postgres). Скиллы (по умолчанию gstack) и плагины (по умолчанию superpowers) —
-тем же скриптом. Идемпотентно, официальные источники.
+postgres). Skills (default gstack) and plugins (default superpowers) — by the same
+script. Idempotent, official sources.
 
-**Ядро (любой стек, в каждом цикле разработки):**
+**Core (any stack, in every development cycle):**
 
-| Утилита | Роль | Назначение |
+| Utility | Role | Purpose |
 |---|---|---|
-| `gitleaks` | `cybersec` | Поиск секретов в коде и git-истории |
-| Node.js ≥ 20 + `playwright` | `tester`, `app-dev`, `designer` | E2E браузера, скриншоты, визуальные проверки UI |
+| `gitleaks` | `cybersec` | Secret search in code and git history |
+| Node.js ≥ 20 + `playwright` | `tester`, `app-dev`, `designer` | Browser E2E, screenshots, visual UI checks |
 
-**Стек-профили:**
+**Stack profiles:**
 
-| Стек | Утилиты | Роли |
+| Stack | Utilities | Roles |
 |---|---|---|
-| `go` | golangci-lint (линтер, включает gosec), gotestsum (отчёты тестов) | `backend-dev`, `tester` |
-| `postgres` | sqlfluff (SQL-линтер), pgcli (интерактивная отладка) | `sql-dev` |
-| `python` | ruff (линтер) | `backend-dev`, `app-dev` |
-| `flutter` | flutter SDK — не ставится скриптом, только проверка наличия | `app-dev` |
-| `web` | линтеры/тест-раннеры — в сам проект (package.json), не глобально | `app-dev`, `tester` |
+| `go` | golangci-lint (linter, includes gosec), gotestsum (test reports) | `backend-dev`, `tester` |
+| `postgres` | sqlfluff (SQL linter), pgcli (interactive debugging) | `sql-dev` |
+| `python` | ruff (linter) | `backend-dev`, `app-dev` |
+| `flutter` | flutter SDK — not installed by the script, presence check only | `app-dev` |
+| `web` | linters/test runners — into the project itself (package.json), not global | `app-dev`, `tester` |
 
-**Опциональные (по требованию задачи):**
+**Optional (on task demand):**
 
-| Утилита | Роль | Когда | Установка |
+| Utility | Role | When | Installation |
 |---|---|---|---|
-| `semgrep` | `cybersec` | SAST для языков вне покрытия линтеров стека | `pipx install semgrep` |
-| `nmap`, `sqlmap` | `pentester` | Первая пентест-задача на контуре | apt / официальные источники |
-| `ffuf`, `nuclei` | `pentester` | Фаззинг веба, шаблонные проверки | `go install` |
-| `trivy` | `cybersec` | Сканирование образов/зависимостей при наличии CI/docker | GitHub releases |
-| `k6` | `tester` | Нагрузочное тестирование | `go install go.k6.io/k6@latest` |
+| `semgrep` | `cybersec` | SAST for languages outside the stack linter's coverage | `pipx install semgrep` |
+| `nmap`, `sqlmap` | `pentester` | First pentest task on the environment | apt / official sources |
+| `ffuf`, `nuclei` | `pentester` | Web fuzzing, template checks | `go install` |
+| `trivy` | `cybersec` | Scanning images/dependencies when CI/docker exists | GitHub releases |
+| `k6` | `tester` | Load testing | `go install go.k6.io/k6@latest` |
 
-**Сознательно не входят:** `gosec` отдельно (входит в golangci-lint), `metasploit`/`ZAP`
-(тяжёлые — место на выделенном стенде), Figma MCP (нужен только при наличии Figma).
+**Deliberately excluded:** `gosec` separately (already in golangci-lint),
+`metasploit`/`ZAP` (heavy — their place is a dedicated stand), Figma MCP (needed
+only with Figma).
 
-Принципы установки: только официальные источники (GitHub releases, pipx, apt,
-go install, nodejs.org); пентест-инструменты — минимальный набор на рабочей машине,
-тяжёлые — на стенде.
+Installation principles: official sources only (GitHub releases, pipx, apt,
+go install, nodejs.org); pentest tools — minimal set on the work machine, heavy
+ones on a stand.
 
-Ограничения уровня задачи распространяются и на инструменты: `pentester`/`cybersec`
-применяют активные сканеры (sqlmap, nuclei, ZAP) только в рамках контура и режима
-доступа, указанных оркестратором в брифе.
-
+Task-level constraints apply to tools as well: `pentester`/`cybersec` use active
+scanners (sqlmap, nuclei, ZAP) only within the environment and access mode
+specified by the orchestrator in the brief.

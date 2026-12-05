@@ -1,307 +1,319 @@
-# Протокол оркестрации агентов в рамках одной сессии
+# Agent orchestration protocol for a single session
 
-**Глобальный протокол, независимый от проекта.** Живёт в плагине `crewmaster`
-(`references/AGENT_ORCHESTRATION.md`), попадает в каждую сессию через systemPrompt
-и скилл `orchestration`. Применяется во всех проектах; проектные правила подключаются
-через ограничения уровня задачи (см. ниже). Реестр агентов — наоборот, per-project:
-`.kimi/agent-registry.md` в корне каждого проекта.
+**Global protocol, project-independent.** Lives in the `crewmaster` plugin
+(`references/AGENT_ORCHESTRATION.md`), reaches every session via systemPrompt and
+the `orchestration` skill. Applies to all projects; project-specific rules are
+attached through task-level constraints (see below). The agent registry, in contrast,
+is per-project: `.kimi/agent-registry.md` in each project's root. Russian version:
+`AGENT_ORCHESTRATION.ru.md`.
 
-Как главная сессия Kimi Code раздаёт задания сабагентам: каждый агент держит свою сессию
-независимо от задания, новая сессия открывается только по явной команде, при исчерпании
-квоты — фолбэк на API-модель DeepSeek.
+How the main Kimi Code session hands tasks to subagents: each agent keeps its own
+session independently of the task, a new session is opened only on an explicit
+command, and on quota exhaustion there is a fallback to the DeepSeek API model.
 
-## Роли: главная сессия — оркестратор
+## Roles: the main session is the orchestrator
 
-**Главная сессия — это оркестратор и планировщик, а не исполнитель.**
+**The main session is an orchestrator and planner, not an executor.**
 
-Главная сессия отвечает за:
+The main session is responsible for:
 
-- **Проработку плана**: приём задачи от пользователя, уточнение требований, исследование
-  контекста, декомпозиция на конкретные задания, планирование (в т.ч. plan mode).
-- **Оркестрацию**: распределение заданий по агентам (кому, в каком порядке, параллельно
-  или последовательно), контроль статусов, ведение реестра агентов.
-- **Стыковку результатов**: проверку, что результат агента закрывает задание из плана,
-  разрешение конфликтов между работой разных агентов, итоговую сводку пользователю.
-- **Диалог с пользователем**: все вопросы, согласования и отчёты — только через
-  главную сессию; сабагенты с пользователем не общаются.
+- **Planning**: intake of the user's task, requirement clarification, context
+  research, decomposition into concrete tasks, planning (including plan mode).
+- **Orchestration**: distributing tasks among agents (to whom, in what order,
+  parallel or sequential), tracking statuses, maintaining the agent registry.
+- **Joining results**: verifying that an agent's result closes its planned task,
+  resolving conflicts between agents' work, summarizing the outcome to the user.
+- **User dialogue**: all questions, approvals and reports go through the main
+  session only; subagents never talk to the user.
 
-Сабагенты — **исполнители**: получают конкретное задание из плана (с брифом от
-оркестратора), выполняют его и возвращают результат. Каждый агент держит свой контекст
-по своей зоне ответственности и развивает его от задания к заданию через `resume`.
+Subagents are **executors**: they receive a concrete task from the plan (with a brief
+from the orchestrator), execute it and return a result. Each agent keeps its own
+context in its responsibility zone and grows it from task to task via `resume`.
 
-Главная сессия не выполняет исполнительскую работу сама, если есть подходящий агент, —
-она делегирует. Исключение: мелкие действия оркестрации (чтение пары файлов для брифа,
-обновление реестра, правка плана).
+The main session does not do executor work itself when a suitable agent exists —
+it delegates. Exception: small orchestration actions (reading a couple of files for
+a brief, updating the registry, editing the plan).
 
-## Штат агентов (роли)
+## Agent roster
 
-Агенты **глобальные, с универсальными навыками** — не привязаны к репозиторию или БД;
-конкретную зону и контекст задачи даёт оркестратор в брифе. Агенты создаются **лениво** —
-при первом задании соответствующего профиля; фактические `agent_id` появляются в реестре
-(`.kimi/agent-registry.md`) после создания.
+Agents are **global, with universal skills** — not bound to a repository or DB;
+the concrete zone and task context come from the orchestrator's brief. Agents are
+created **lazily** — on the first task of their profile; actual `agent_id`s appear
+in the registry (`.kimi/agent-registry.md`) after creation.
 
-**Архитектура и разведка кода — в основной сессии, делает оркестратор сам** (чтение кода,
-graphify, схемы БД, проектирование решения). Отдельных агентов под это нет.
+**Architecture and code reconnaissance stay in the main session — the orchestrator
+does it itself** (reading code, graphify, DB schemas, solution design). There are no
+dedicated agents for this.
 
-| Имя роли | Тип | Модель | Навыки / зона |
+| Role | Type | Model | Skills / zone |
 |---|---|---|---|
-| `sql-dev` | `coder` | `activebt/coding` | SQL-разработчик: PostgreSQL и др., процедуры, триггеры, RLS, миграции |
-| `designer` | `coder` | `activebt/smart-thinking` | Дизайнер: UI/UX, макеты, дизайн-системы, прототипы (HTML/экраны) |
-| `backend-dev` | `coder` | `activebt/coding` | Разработчик бэкенда: Go и др., API, сервисы, интеграции |
-| `app-dev` | `coder` | `activebt/coding` | Разработчик приложений: фронтенд, десктоп, мобильные (Flutter и др.) |
-| `tester` | `coder` | `activebt/coding` | Тестировщик: прогон сборок/тестов, end-to-end сценарии, написание тестов |
-| `cybersec` | `explore` | `activebt/smart-thinking` | Кибербез: проверка безопасности изменений по чек-листу (только чтение) |
-| `pentester` | `coder` | `activebt/smart-thinking` | Хакер-тестировщик: адверсариальные проверки — попытки обхода RLS, инъекции, фаззинг, злоупотребление логикой |
+| `sql-dev` | `coder` | `activebt/coding` | SQL developer: PostgreSQL and others, procedures, triggers, RLS, migrations |
+| `designer` | `coder` | `activebt/smart-thinking` | Designer: UI/UX, mockups, design systems, prototypes (HTML/screens) |
+| `backend-dev` | `coder` | `activebt/coding` | Backend developer: Go and others, APIs, services, integrations |
+| `app-dev` | `coder` | `activebt/coding` | Application developer: frontend, desktop, mobile (Flutter and others) |
+| `tester` | `coder` | `activebt/coding` | Tester: build/test runs, end-to-end scenarios, writing tests |
+| `cybersec` | `explore` | `activebt/smart-thinking` | Cybersec: security review of changes by checklist (read-only) |
+| `pentester` | `coder` | `activebt/smart-thinking` | Pentester: adversarial checks — bypassing RLS, injections, fuzzing, abusing business logic |
 
-Правила штата:
+Roster rules:
 
-- **Одна роль — один живой агент.** Повторные задания той же роли — через `resume`
-  существующего агента: он накапливает экспертизу и контекст своих прошлых задач.
-- Ограничения (какая БД, режим доступа, границы модулей) — уровень задачи, а не роли;
-  их выясняет оркестратор и включает в бриф (см. «Ограничения уровня задачи»).
-- При создании агента в бриф включаются применимые правила (проектный `AGENTS.md`,
-  naming convention и т.п.) — сабагент стартует холодно и сам про них не знает.
-  Релевантные роли скиллы и инструменты оркестратор берёт из
-  `references/AGENT_TOOLING.md` (тот же плагин).
-- Если задача не покрывается ни одной ролью — оркестратор предлагает пользователю
-  добавить роль в этот список (новая роль = обновление файла, а не новая сессия
-  существующего агента).
+- **One role — one live agent.** Repeat tasks of the same role go through `resume`
+  of the existing agent: it accumulates expertise and context of its previous tasks.
+- Constraints (which DB, access mode, module boundaries) are task-level, not
+  role-level; the orchestrator discovers them and includes them in the brief
+  (see "Task-level constraints").
+- When creating an agent, applicable rules are included in the brief (the project's
+  `AGENTS.md`, naming conventions, etc.) — a subagent starts cold and does not know
+  them itself. Role-relevant skills and tools are taken from
+  `references/AGENT_TOOLING.md` (same plugin).
+- If a task is covered by no role — the orchestrator proposes to the user to add
+  a role to this list (a new role = updating the file, not a new session of an
+  existing agent).
 
-## Ограничения уровня задачи
+## Task-level constraints
 
-**Ограничения привязаны к задаче, а не к роли агента.** Одна и та же роль в разных
-задачах работает под разными ограничениями.
+**Constraints are attached to the task, not to the agent's role.** The same role
+works under different constraints in different tasks.
 
-**Их выяснение — обязанность оркестратора.** На этапе проработки плана и разведки
-(до выдачи задания) оркестратор определяет применимые ограничения из:
+**Discovering them is the orchestrator's duty.** During planning and recon (before
+handing out the task) the orchestrator determines applicable constraints from:
 
-- правил `AGENTS.md` и профильных инструкций текущего репозитория;
-- документации и бизнес-модели проекта;
-- природы самой задачи (чтение/запись, какая БД, какой контур);
-- явных указаний пользователя.
+- the current repository's `AGENTS.md` and profile instructions;
+- the project's documentation and business model;
+- the nature of the task itself (read/write, which DB, which environment);
+- explicit user instructions.
 
-Типовые ограничения (примеры, не исчерпывающий список):
+Typical constraints (examples, not exhaustive):
 
-- **Границы БД**: в мульти-БД проекте задача относится только к одной БД — смешивать
-  запрещено; фактическое состояние проверять утилитами проекта, не гадать.
-- **Режим доступа**: read-only (только анализ) или write разрешён; DDL/DML только
-  после согласования; на боевом контуре — только по команде.
-- **Правила кода** (пример из PostgreSQL-проекта): мутации через `SECURITY DEFINER`
-  процедуры, RLS, аудит, мягкое удаление, идемпотентность, naming convention.
-- **Границы репозитория/модулей**: какие каталоги можно трогать, какие — нет.
+- **DB boundaries**: in a multi-DB project a task concerns exactly one DB — mixing
+  is forbidden; actual state must be verified with project utilities, never guessed.
+- **Access mode**: read-only (analysis only) or write allowed; DDL/DML only after
+  approval; production — only on explicit command.
+- **Code rules** (PostgreSQL project example): mutations through `SECURITY DEFINER`
+  procedures, RLS, audit, soft delete, idempotency, naming conventions.
+- **Repository/module boundaries**: which directories may be touched, which may not.
 
-Правила применения:
+Application rules:
 
-- Все выявленные ограничения **явно перечисляются в брифе** агента — он не должен
-  догадываться сам. Бриф без ограничений считается неполным.
-- Ограничения наследуются по циклу: `tester`, `cybersec` и `pentester` получают те же
-  ограничения, что и исполнитель (например, `pentester` не делает write-проверки
-  на боевой БД без отдельной санкции в задании).
-- Если в ходе работы агент упёрся в неучтённое ограничение — он возвращает это
-  оркестратору, оркестратор уточняет ограничения и переформулирует задание через
-  `resume`.
+- All discovered constraints are **explicitly listed in the agent's brief** — the
+  agent must not have to guess. A brief without constraints is considered incomplete.
+- Constraints are inherited through the cycle: `tester`, `cybersec` and `pentester`
+  get the same constraints as the implementer (e.g., `pentester` does not run
+  write-checks on a production DB without an explicit sanction in the task).
+- If an agent hits an unaccounted constraint during work — it reports back to the
+  orchestrator, who refines the constraints and restates the task via `resume`.
 
-## Цикл разработки: обязательные проверки
+## Development cycle: mandatory checks
 
-**Любая задача разработки (изменение кода или SQL) проходит полный цикл — задание не
-считается закрытым без зелёных тестов и пройденных проверок безопасности.** Задачи
-только на документацию цикл не проходят.
+**Every development task (code or SQL changes) goes through the full cycle — a task
+is not closed without green tests and passed security checks.** Documentation-only
+tasks skip the cycle.
 
-1. **Реализация** — профильный агент (`sql-dev`, `backend-dev`, `app-dev`, `designer`).
-2. **Самопроверка исполнителя** — тот же агент обязан прогнать стандартные сборку
-   и тесты проекта (примеры: `go test ./...`, `flutter test`, применение SQL и вызовы
-   процедур через утилиты проекта) и добиться зелёного результата. Это часть задания,
-   а не опция.
-3. **Независимый прогон** — `tester`: повторный запуск сборки и тестов,
-   end-to-end сценарий из задания (реальные вызовы, не только компиляция), при
-   необходимости — дописывание тестов. Независимость важна: тот, кто писал код,
-   не является единственным, кто его проверял.
-4. **Проверки безопасности** — два независимых взгляда:
-   - `cybersec` (только чтение) — ревью по чек-листу:
-     - SQL: RLS и политики доступа на новых бизнес-таблицах; мутации только через
-       процедуры с проверками прав; аудит-триггеры; стандартные служебные поля;
-       мягкое удаление; отсутствие SQL-инъекций в динамических запросах.
-       (Конкретные имена политик/триггеров оркестратор берёт из правил проекта.)
-     - Код: нет секретов/токенов/паролей в коде и конфигах; валидация ввода;
-       authn/authz на новых эндпоинтах; параметризованные запросы к БД; безопасная
-       работа с файлами и внешними командами.
-   - `pentester` — адверсариальные проверки изменения: попытки обхода RLS и процедур
-     (прямой DML, подмена параметров), инъекции, фаззинг ввода, злоупотребление
-     бизнес-логикой (отрицательные суммы, гонки, повторные операции).
-5. **Исправление и повтор** — замечания `tester`/`cybersec`/`pentester` возвращаются
-   профильному агенту через `resume`; после исправлений шаги 3–4 повторяются.
-6. **Закрытие** — оркестратор подтверждает: тесты зелёные, обе проверки безопасности
-   пройдены, и только тогда отчитывается пользователю. Если проверить что-то невозможно
-   (нет стенда, не хватает доступа) — это явно фиксируется в отчёте, а не замалчивается.
+1. **Implementation** — the profile agent (`sql-dev`, `backend-dev`, `app-dev`,
+   `designer`).
+2. **Implementer self-check** — the same agent must run the project's standard build
+   and tests (examples: `go test ./...`, `flutter test`, applying SQL and calling
+   procedures via project utilities) and achieve green results. Part of the task,
+   not an option.
+3. **Independent run** — `tester`: reruns build and tests, executes the end-to-end
+   scenario from the task (real calls, not only compilation), writes missing tests
+   if needed. Independence matters: the author of the code must not be the only one
+   who verified it.
+4. **Security checks** — two independent views:
+   - `cybersec` (read-only) — checklist review:
+     - SQL: RLS and access policies on new business tables; mutations only through
+       procedures with permission checks; audit triggers; standard service fields;
+       soft delete; no SQL injections in dynamic queries. (Concrete policy/trigger
+       names are taken from the project's rules by the orchestrator.)
+     - Code: no secrets/tokens/passwords in code and configs; input validation;
+       authn/authz on new endpoints; parameterized DB queries; safe work with files
+       and external commands.
+   - `pentester` — adversarial checks of the change: attempts to bypass RLS and
+     procedures (direct DML, parameter substitution), injections, input fuzzing,
+     abusing business logic (negative amounts, races, repeated operations).
+5. **Fix and repeat** — findings from `tester`/`cybersec`/`pentester` return to the
+   profile agent via `resume`; after fixes, steps 3–4 are repeated.
+6. **Closing** — the orchestrator confirms: tests green, both security checks passed,
+   and only then reports to the user. If something cannot be verified (no stand,
+   missing access) — this is explicitly recorded in the report, not concealed.
 
-В бриф исполнителю оркестратор сразу включает требование самопроверки (шаг 2) и критерии
-приёмки, по которым `tester` будет проверять результат (шаг 3).
+The implementer's brief always includes the self-check requirement (step 2) and the
+acceptance criteria by which `tester` will verify the result (step 3).
 
-## Механика сессий агентов
+## Agent session mechanics
 
-- Инструмент `Agent` с параметром `resume=<agent_id>` возобновляет существующего агента —
-  он **сохраняет весь свой контекст** (помнит предыдущие задания, найденные файлы, выводы).
-- Вызов `Agent` без `resume` создаёт **новую холодную сессию** (агент ничего не помнит,
-  контекст нужно передавать заново).
-- **Модель нельзя сменить при `resume`** — возобновлённый агент остаётся на той модели,
-  на которой был создан. Это ключевое ограничение для фолбэка (см. ниже).
+- The `Agent` tool with `resume=<agent_id>` resumes an existing agent — it **keeps
+  its entire context** (remembers previous tasks, files found, conclusions).
+- An `Agent` call without `resume` creates a **new cold session** (the agent
+  remembers nothing; context must be passed again).
+- **The model cannot be changed on `resume`** — a resumed agent stays on the model
+  it was created with. This is the key constraint for fallback (see below).
 
-## Реестр агентов
+## Agent registry
 
-Все живые агенты учитываются в файле `.kimi/agent-registry.md`:
+All live agents are tracked in `.kimi/agent-registry.md`:
 
-| Поле | Значение |
+| Field | Meaning |
 |------|----------|
-| Роль | имя роли из штата (`sql-dev`, `backend-dev`, …) |
-| `agent_id` | идентификатор, возвращённый инструментом `Agent` |
-| Модель | на которой создан агент |
-| Статус | `active` / `quota-exhausted` / `replaced` |
-| Цепочка | id цепочки + звено, если агент — звено pipeline (иначе `—`) |
-| Контекст | 1 строка: над чем работает, что уже знает |
-| Последнее задание | дата |
+| Role | role name from the roster (`sql-dev`, `backend-dev`, …) |
+| `agent_id` | identifier returned by the `Agent` tool |
+| Model | the model the agent was created with |
+| Status | `active` / `quota-exhausted` / `replaced` |
+| Chain | chain id + link, if the agent is a pipeline link (otherwise `—`) |
+| Context | one line: what it is working on, what it already knows |
+| Last task | date |
 
-Реестр обновляется при каждом создании, возобновлении и замене агента. Он переживает
-компакцию контекста главной сессии: после компакции главный агент читает реестр
-и продолжает использовать `agent_id` оттуда. Реестр — per-project: лежит в `.kimi/`
-текущего проекта; шаблон с пустым штатом создаётся при первом агенте в проекте.
+The registry is updated on every creation, resume and replacement of an agent. It
+survives compaction of the main session's context: after compaction the main agent
+reads the registry and keeps using `agent_id`s from it. The registry is per-project:
+it lives in `.kimi/` of the current project; the template with the empty roster is
+created on the first agent launch in that project.
 
-## Выдача заданий (resume-by-default)
+## Handing out tasks (resume-by-default)
 
-Задания формируются из плана, который главная сессия проработала как оркестратор
-(декомпозиция задачи пользователя).
+Tasks are formed from the plan the main session worked out as the orchestrator
+(decomposition of the user's task).
 
-1. Есть активный агент подходящей роли → `Agent(resume=agent_id, prompt=<новое задание>)`.
-   Промпт содержит **только новое задание** — контекст у агента уже есть.
-2. Нет агента нужной роли → создать нового (`subagent_type` + `model` по политике ниже),
-   промпт — полный бриф (цель, что уже известно, конкретные пути), записать в реестр.
-3. Независимые задачи разным агентам — параллельно (см. «Параллельная работа»).
-4. Результат сабагента виден только главной сессии — пользователю его пересказывает
-   главный агент.
+1. An active agent of the right role exists → `Agent(resume=agent_id, prompt=<new task>)`.
+   The prompt contains **only the new task** — the agent already has the context.
+2. No agent of the needed role → create a new one (`subagent_type` + `model` per the
+   policy below), prompt = full brief (goal, what is already known, concrete paths),
+   record it in the registry.
+3. Independent tasks to different agents — in parallel (see "Parallel work").
+4. A subagent's result is visible only to the main session — the main agent relays
+   it to the user.
 
-## Параллельная работа (неблокирующий чат)
+## Parallel work (non-blocking chat)
 
-- **По умолчанию задания выдаются с `run_in_background=true`**: чат не блокируется,
-  пользователь продолжает диалог; результат приходит авто-уведомлением о завершении.
-- **Foreground** (блокирующий вызов) — только для коротких справочных задач или когда
-  пользователь ждёт немедленный ответ, зависящий от результата агента.
-- Независимые задания — параллельно: несколько background-агентов одновременно; для
-  массовых однотипных задач — `AgentSwarm` (если пользователь включил swarm-режим).
-- Статусы фоновых задач — `TaskList`; промежуточное содержимое — `TaskOutput`
-  (неполлить без нужды: уведомления приходят сами). `WaitFor` — только когда без
-  результата нельзя сделать следующий шаг.
-- Прерывание агента (`TaskStop`) — по явной команде пользователя или осознанной
-  необходимости; брошенные на полпути агенты — следом в отчёт пользователю.
+- **By default tasks are issued with `run_in_background=true`**: the chat is not
+  blocked, the user keeps the dialogue; the result arrives as an automatic
+  completion notification.
+- **Foreground** (blocking call) — only for short informational tasks or when the
+  user waits for an immediate answer that depends on the agent's result.
+- Independent tasks — in parallel: several background agents simultaneously; for
+  mass same-shape tasks — `AgentSwarm` (if the user enabled swarm mode).
+- Background task statuses — `TaskList`; interim content — `TaskOutput`
+  (do not poll without need: notifications arrive by themselves). `WaitFor` — only
+  when the next step is impossible without the result.
+- Interrupting an agent (`TaskStop`) — on explicit user command or deliberate
+  necessity; agents abandoned midway are noted in the user report.
 
-## Зависимости и параллельный запуск
+## Dependencies and parallel launch
 
-Каждая новая задача (или цепочка) перед запуском проходит проверку зависимостей
-от уже работающих, но незавершённых задач:
+Every new task (or chain) passes a dependency check against already running but
+unfinished tasks before launch:
 
-- **Зависимость** = задача использует результат/артефакты незавершённой задачи,
-  трогает те же объекты (файлы, таблицы, контур, сервис) или является звеном той же
-  цепочки. Определяет оркестратор по смыслу задач и фиксирует в реестре/плане.
-- **Независима** → запускается **параллельно, сразу** (background), не дожидаясь
-  окончания работающих.
-- **Зависима** → ждёт окончания предыдущей задачи; запуск — по авто-уведомлению
-  о её завершении. Очередь ожидания фиксируется в реестре/плане: что ждём и что
-  запустить после уведомления.
+- **Dependency** = the task uses the result/artifacts of an unfinished task,
+  touches the same objects (files, tables, environment, service) or is a link of
+  the same chain. Determined by the orchestrator from the tasks' meaning and fixed
+  in the registry/plan.
+- **Independent** → launched **in parallel, immediately** (background), without
+  waiting for running ones.
+- **Dependent** → waits for the previous task to finish; launch happens on the
+  automatic completion notification. The waiting queue is fixed in the registry/plan:
+  what is awaited and what launches after the notification.
 
-Адресация к ролям:
+Addressing to roles:
 
-- Зависимая задача роли → всегда `resume` того же агента после его освобождения
-  (он несёт контекст цепочки).
-- Независимая задача роли, чей агент **занят** → создаётся **параллельный экземпляр**
-  `<роль>#N` (новый `Agent` без `resume`, background). Это санкционированное исключение
-  из правила «новая сессия только по явной команде»: экземпляр фиксируется в реестре
-  с пометкой `parallel-instance`; повторные независимые задачи этой линии — `resume`
-  её же. Когда основной агент освободился, новые задачи роли по умолчанию идут ему;
-  экземпляр `#N` закрывается по завершении его линии (статус `replaced`).
-- Одинаковые объекты у двух параллельных линий — конфликт: оркестратор обязан
-  предотвратить одновременную правку одних и тех же файлов/таблиц разными агентами
-  (развести по объектам в брифах или сериализовать задачи).
+- A dependent task for a role → always `resume` of the same agent after it becomes
+  free (it carries the chain's context).
+- An independent task for a role whose agent is **busy** → a **parallel instance**
+  `<role>#N` is created (a new `Agent` without `resume`, background). This is a
+  sanctioned exception to "new session only on explicit command": the instance is
+  recorded in the registry marked `parallel-instance`; repeat independent tasks of
+  that line — `resume` of that same instance. When the main agent is free again,
+  new role tasks default to it; instance `#N` is closed after its line finishes
+  (status `replaced`).
+- Same objects on two parallel lines = conflict: the orchestrator must prevent
+  simultaneous editing of the same files/tables by different agents (split objects
+  in the briefs or serialize the tasks).
 
-## Цепочки заданий (pipeline) и общий итог
+## Task chains (pipeline) and the combined summary
 
-Зависимые задачи выполняются **цепочкой**: звено N+1 стартует только после завершения
-звена N. Звенья запускаются в фоне (чат остаётся свободным), оркестратор реагирует
-на авто-уведомления и запускает следующее звено.
+Dependent tasks are executed as a **chain**: link N+1 starts only after link N
+finishes. Links are launched in the background (the chat stays free), the
+orchestrator reacts to automatic notifications and starts the next link.
 
-- **Базовая цепочка** — цикл разработки: реализация → самопроверка → `tester` →
-  `cybersec` + `pentester` → исправления → закрытие.
-- **Паспорт звена** — обязательный мини-отчёт каждого звена: статус
-  (`PASS` / `FAIL` / `PASS с замечаниями`), что сделано (2–3 строки), артефакты
-  (пути к файлам/объектам), что передать следующему звену.
-- **Параллельные ветки** внутри цепочки (например, `cybersec` и `pentester` после
-  `tester`) запускаются одновременно; следующий шаг — только после завершения обеих.
-- **Общий итог цепочки** собирает оркестратор и показывает пользователю: таблица
-  звеньев со статусами, ключевые результаты, артефакты, открытые замечания, финальный
-  вердикт (закрыто / на доработку). Промежуточные паспорта — по запросу пользователя.
-- Цепочки фиксируются в реестре (колонка «Цепочка»: id цепочки + номер/имя звена) —
-  чтобы пережить компакцию контекста.
-- Несколько независимых цепочек могут идти параллельно.
+- **The base chain** is the development cycle: implementation → self-check →
+  `tester` → `cybersec` + `pentester` → fixes → closing.
+- **Link passport** — a mandatory mini-report of each link: status
+  (`PASS` / `FAIL` / `PASS with remarks`), what was done (2–3 lines), artifacts
+  (paths to files/objects), what to pass to the next link.
+- **Parallel branches** inside a chain (e.g., `cybersec` and `pentester` after
+  `tester`) start simultaneously; the next step happens only after both finish.
+- **The combined chain summary** is assembled by the orchestrator and shown to the
+  user: a table of links with statuses, key results, artifacts, open remarks, and
+  the final verdict (closed / rework). Intermediate passports — on user request.
+- Chains are recorded in the registry ("Chain" column: chain id + link number/name)
+  to survive context compaction.
+- Several independent chains may run in parallel.
 
-## Явные команды управления сессиями
+## Explicit session control commands
 
-| Команда пользователя | Действие главного агента |
+| User command | Main agent action |
 |---|---|
-| «новый агент `<роль>`» / «сбрось сессию `<имя>`» / «пересоздай `<имя>`» | новый `Agent` **без** `resume`; старый в реестре → `replaced` |
-| «список агентов» | показать текущий реестр |
-| (нет команды) | всегда `resume` существующего; новые сессии не создавать |
+| "новый агент `<role>`" / "сбрось сессию `<name>`" / "пересоздай `<name>`" | new `Agent` **without** `resume`; the old one → `replaced` in the registry |
+| "список агентов" (list agents) | show the current registry |
+| (no command) | always `resume` of the existing one; never spawn new sessions |
 
-Без явной команды новые сессии агентов не открываются. Единственное исключение —
-исчерпание квоты (см. ниже).
+No new agent sessions without an explicit command. The only exceptions are quota
+exhaustion (below) and a parallel instance for a busy role.
 
-## Политика квот и фолбэк на DeepSeek
+## Quota policy and DeepSeek fallback
 
-### Выбор модели для новых агентов
+### Model selection for new agents
 
-| Профиль задачи | Модель |
+| Task profile | Model |
 |---|---|
-| Анализ, многошаговые рассуждения, планирование | `activebt/smart-thinking` |
-| Реализация фич, отладка, правки кода | `activebt/coding` |
-| Сильная универсальная (запасная) | `activebt/ornith-35b` |
-| Простые правки и объяснения | `activebt/smart` |
-| **API-фолбэк при исчерпании квоты** | `deepseek/deepseek-flash` |
+| Analysis, multi-step reasoning, planning | `activebt/smart-thinking` |
+| Feature implementation, debugging, code edits | `activebt/coding` |
+| Strong general-purpose (reserve) | `activebt/ornith-35b` |
+| Simple edits and explanations | `activebt/smart` |
+| **API fallback on quota exhaustion** | `deepseek/deepseek-flash` |
 
-Модели `activebt/*` расходуют квоту. `deepseek/deepseek-flash` — API-модель, на квоту
-не опирается. Системный дефолт для сабагентов (если `model` не передан) задаётся в
-`config.toml` секцией `[secondary_model]` (сейчас `kimi-code/kimi-for-coding`;
-меняется командой `/secondary-model`).
+Models `activebt/*` consume quota. `deepseek/deepseek-flash` is an API model that
+does not depend on the quota. The system-wide default for subagents (when `model`
+is not passed) is set in `config.toml`, `[secondary_model]` section (currently
+`kimi-code/kimi-for-coding`; changed via `/secondary-model`).
 
-Effort фолбэка: для `deepseek/deepseek-flash` в `config.toml` установлен
-`default_effort = "low"`. Качество проверено A/B-тестом (2026-12-05, два валидных
-прогона): на ревью кода, SQL-процедур и edge-cases low находит все ключевые проблемы
-наравне с high.
+Fallback effort: `deepseek/deepseek-flash` has `default_effort = "low"` in
+`config.toml`. Quality was validated by an A/B test (2026-12-05, two valid runs):
+on code review, SQL procedures and edge cases, low finds all key problems on par
+with high.
 
-Проверка фактической модели/effort агента — в UI: панель задач показывает их у каждого
-агента (например, «DeepSeek V4.1 Flash · Low»). Изменения `config.toml` подхватываются
-новыми сабагентами без `/reload`.
+An agent's actual model/effort can be verified in the UI: the task panel shows them
+for each agent (e.g., "DeepSeek V4.1 Flash · Low"). `config.toml` changes are picked
+up by new subagents without `/reload`.
 
-### Признак исчерпания квоты
+### Sign of quota exhaustion
 
-Ошибка вызова `Agent` / сообщение о rate-limit или недоступности модели. Точного API
-проверки остатка квоты нет — фиксируем по факту ошибки.
+An error on the `Agent` call / a rate-limit or model-unavailable message. There is
+no precise API to check the remaining quota — it is detected by the fact of the error.
 
-### Процедура фолбэка
+### Fallback procedure
 
-Т.к. модель при `resume` сменить нельзя, фолбэк = замена сессии агента:
+Since the model cannot be changed on `resume`, fallback = replacing the agent's
+session:
 
-1. Попытаться через `resume` запросить у исчерпавшего агента компактную сводку состояния
-   (что сделано, ключевые пути/выводы, что осталось). Если вызов совсем не проходит —
-   сводку составляет главный агент из своих записей.
-2. Создать нового агента с `model=deepseek/deepseek-flash`, передать сводку + задание.
-3. В реестре: старый → `quota-exhausted` (после замены `replaced`), новый → `active`
-   под тем же именем/ролью.
-4. **Уведомить пользователя**: какой агент переведён на DeepSeek и почему.
+1. Try to request a compact state summary from the exhausted agent via `resume`
+   (what is done, key paths/conclusions, what remains). If the call does not go
+   through at all — the main agent composes the summary from its own records.
+2. Create a new agent with `model=deepseek/deepseek-flash`, passing the summary +
+   the task.
+3. In the registry: old → `quota-exhausted` (after replacement `replaced`), new →
+   `active` under the same name/role.
+4. **Notify the user**: which agent was moved to DeepSeek and why.
 
-Исчерпание квоты — **единственный** случай автоматического открытия новой сессии
-без явной команды. Когда квота восстановится — по команде пользователя агента можно
-пересоздать на основной модели.
+Quota exhaustion is the **only** case of automatically opening a new session without
+an explicit command (besides a parallel instance for a busy role). When the quota
+is restored — on user command the agent can be recreated on the main model.
 
-## Ограничения
+## Limitations
 
-- `AgentSwarm` — не основа протокола (требует включённого пользователем swarm-режима);
-  опция для массовых однотипных задач.
-- Делегировав задачу, главный агент не дублирует её работу и не бросает агента на полпути.
-- Правила текущего проекта (его `AGENTS.md`, конвенции, ограничения контура) действуют
-  и внутри сабагентов — их включают в бриф при создании агента.
+- `AgentSwarm` is not the basis of the protocol (requires user-enabled swarm mode);
+  it is an option for mass same-shape tasks.
+- Having delegated a task, the main agent does not duplicate that agent's work and
+  does not abandon it midway.
+- The current project's rules (its `AGENTS.md`, conventions, environment
+  constraints) apply inside subagents as well — they are included in the brief when
+  creating the agent.

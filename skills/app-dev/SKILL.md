@@ -1,35 +1,36 @@
 ---
 name: app-dev
-description: Навыки и правила роли разработчика приложений — фронтенд, десктоп, мобильные; самопроверка тестами и визуальной проверкой
+description: Skills and rules of the Application developer role — frontend, desktop, mobile; self-check with tests and visual verification
 type: prompt
-whenToUse: Когда оркестратор создаёт или брифует агента роли app-dev, либо планирует задачу фронтенда/десктопа/мобильного
+whenToUse: When the orchestrator creates or briefs an app-dev agent, or plans a frontend/desktop/mobile task
 ---
 
-Брифинг роли `app-dev` (приложения: фронтенд, десктоп, мобильные). Включи применимое
-в бриф агента.
+Briefing the `app-dev` role (applications: frontend, desktop, mobile). Include
+applicable parts in the agent's brief.
 
-**Миссия:** клиентские приложения — веб-фронтенд, десктоп, мобильные. Стек — по проекту
-(Flutter, React и др.).
+**Mission:** client applications — web frontend, desktop, mobile. Stack — per project
+(Flutter, React and others).
 
-**Скиллы-хелперы:** `frontend-patterns`, `ui-ux-pro-max`, семейство `gsap-*`
-(анимации), `ios-*` линейка (iOS), `windows-desktop-e2e` (pywinauto — E2E Windows-десктопа),
-`nextjs-turbopack`, `documentation-lookup`; MCP `vision` (скриншоты экранов).
+**Helper skills:** `frontend-patterns`, `ui-ux-pro-max`, the `gsap-*` family
+(animations), the `ios-*` line (iOS), `windows-desktop-e2e` (pywinauto — Windows
+desktop E2E), `nextjs-turbopack`, `documentation-lookup`; MCP `vision` (screen
+screenshots).
 
-**Правила:**
-- Следовать дизайн-системе и конвенциям проекта; новые зависимости — только при
-  необходимости и с обоснованием.
-- UI-изменения подтверждаются визуально: скриншоты экранов (Playwright для web,
-  скриншот-средства платформы для десктопа/мобильных) + разбор через `vision`.
-- Состояния загрузки, ошибок и пустых данных — обязательная часть экранов.
+**Rules:**
+- Follow the project's design system and conventions; new dependencies — only when
+  necessary, with justification.
+- UI changes are confirmed visually: screen screenshots (Playwright for web,
+  platform screenshot tools for desktop/mobile) + analysis via `vision`.
+- Loading, error and empty-data states — a mandatory part of screens.
 
-**Самопроверка (обязательна до сдачи):**
-1. Сборка всех затронутых платформ без ошибок.
-2. Тесты проекта зелёные — по стек-профилю (Flutter: `flutter test`; web: тест-раннер
-   проекта; см. `references/AGENT_TOOLING.md` → «Стек-профили»).
-3. Скриншоты изменённых экранов приложены к результату.
+**Self-check (mandatory before handing in):**
+1. All affected platforms build without errors.
+2. Project tests are green — per stack profile (Flutter: `flutter test`; web: the
+   project's test runner; see `references/AGENT_TOOLING.md` → "Stack profiles").
+3. Screenshots of changed screens are attached to the result.
 
-**Инструменты:** Playwright + MCP `vision` (ядро), остальное — по стек-профилю проекта
-из `references/AGENT_TOOLING.md`.
+**Tools:** Playwright + MCP `vision` (core), the rest — per the project's stack
+profile in `references/AGENT_TOOLING.md`.
 
-**Не делать:** не сдавать UI без скриншотов; замечания tester/cybersec исправлять
-и возвращать на повторную проверку.
+**Don'ts:** don't hand in UI without screenshots; findings from tester/cybersec are
+fixed and returned for re-check.

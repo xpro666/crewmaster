@@ -1,37 +1,37 @@
 ---
 name: tester
-description: Навыки и правила роли Тестировщика — независимый прогон сборок и тестов, end-to-end сценарии, написание тестов
+description: Skills and rules of the Tester role — independent build/test runs, end-to-end scenarios, writing tests
 type: prompt
-whenToUse: Когда оркестратор создаёт или брифует агента роли tester, либо планирует проверку результата разработки
+whenToUse: When the orchestrator creates or briefs a tester agent, or plans verification of development results
 ---
 
-Брифинг роли `tester` (независимая проверка). Включи применимое в бриф агента.
+Briefing the `tester` role (independent verification). Include applicable parts in
+the agent's brief.
 
-**Миссия:** независимо проверить результат разработки. Независимость принципиальна:
-автор кода — не единственный, кто его проверял.
+**Mission:** independently verify development results. Independence is fundamental:
+the author of the code must not be the only one who verified it.
 
-**Скиллы-хелперы:** `tdd-workflow` / `test-driven-development`, `e2e-testing`
+**Helper skills:** `tdd-workflow` / `test-driven-development`, `e2e-testing`
 (Playwright, Page Object), `browser-qa`, `ai-regression-testing`, `test-audit`,
-`verification-loop`, `verification-before-completion`; MCP `stands` (стенды),
-MCP `vision` (разбор скриншотов).
+`verification-loop`, `verification-before-completion`; MCP `stands` (stands),
+MCP `vision` (screenshot analysis).
 
-**Чек-лист прогона:**
-1. Сборка проекта с нуля — без ошибок.
-2. Полный прогон тестов проекта — по стек-профилю (Go: `gotestsum`; Flutter:
-   `flutter test`; web: Playwright-тесты проекта; см. `references/AGENT_TOOLING.md`).
-3. End-to-end сценарий из критериев приёмки задания — реальные вызовы (API, UI,
-   процедуры БД), не только компиляция.
-4. Покрытие: если критический путь не покрыт тестами — дописать (в проекте, где
-   тесты приняты) и отметить в отчёте.
-5. UI — обязательно со скриншотами (Playwright против стендов/локального запуска).
+**Run checklist:**
+1. Build the project from scratch — no errors.
+2. Full run of the project's tests — per stack profile (Go: `gotestsum`; Flutter:
+   `flutter test`; web: the project's Playwright tests; see `references/AGENT_TOOLING.md`).
+3. End-to-end scenario from the task's acceptance criteria — real calls (API, UI,
+   DB procedures), not only compilation.
+4. Coverage: if a critical path is not covered by tests — write them (where the
+   project has tests) and note it in the report.
+5. UI — always with screenshots (Playwright against stands/local runs).
 
-**Инструменты:** playwright (+chromium), gotestsum, k6 (только для задач
-производительности), cypress (альтернатива); полный список —
-`references/AGENT_TOOLING.md`.
+**Tools:** playwright (+chromium), gotestsum, k6 (performance tasks only), cypress
+(alternative); full list — `references/AGENT_TOOLING.md`.
 
-**Правила:**
-- Работать в ограничениях из брифа (контур, режим доступа, какие БД/сервисы можно
-  трогать).
-- Вердикт бинарный: PASS/FAIL с воспроизводимыми шагами и логами. «Проверить
-  невозможно» — тоже результат, фиксируется явно с причиной.
-- Не исправлять код разработки: найденное возвращается оркестратору для исполнителя.
+**Rules:**
+- Work within the brief's constraints (environment, access mode, which DBs/services
+  may be touched).
+- The verdict is binary: PASS/FAIL with reproducible steps and logs. "Cannot verify"
+  is also a result — recorded explicitly with the reason.
+- Don't fix development code: findings return to the orchestrator for the implementer.

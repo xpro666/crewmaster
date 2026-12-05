@@ -1,7 +1,7 @@
 {
   "name": "crewmaster",
   "version": "0.7.0",
-  "description": "Экипаж постоянных AI-агентов: оркестратор планирует и делегирует, агенты исполняют. Фон без блокировки чата, цепочки задач с общим итогом, обязательные проверки тестов и безопасности в каждом цикле разработки",
+  "description": "A crew of persistent AI agents: the orchestrator plans and delegates, agents execute. Background-first runs, chained pipelines with a combined summary, mandatory test and security review in every development cycle",
   "author": {
     "name": "crewmaster contributors"
   },

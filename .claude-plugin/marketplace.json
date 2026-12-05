@@ -7,7 +7,7 @@
     {
       "name": "crewmaster",
       "source": "./",
-      "description": "Экипаж AI-агентов: делегирование, фон, цепочки, обязательные проверки тестов и безопасности",
+      "description": "A crew of persistent AI agents: delegation, background runs, chained pipelines, mandatory test & security gates",
       "version": "0.7.0",
       "license": "MIT",
       "keywords": [

@@ -1,136 +1,144 @@
 # crewmaster
 
-**Экипаж постоянных AI-агентов для Kimi Code и Claude Code.** Оркестратор планирует
-и делегирует, агенты исполняют: фон без блокировки чата, цепочки задач с общим
-итогом, обязательные проверки тестов и безопасности в каждом цикле разработки.
+> **Русская документация: [README.ru.md](README.ru.md)** — протокол: `references/AGENT_ORCHESTRATION.ru.md`, `references/AGENT_TOOLING.ru.md`
 
-Главная сессия — оркестратор и планировщик; исполнение делегируется штату
-универсальных агентов с постоянными сессиями (resume-by-default), учётом квот
-с фолбэком на API-модели и обязательным циклом проверок (тесты + безопасность)
-для каждой задачи разработки.
+**A crew of persistent AI agents for Kimi Code and Claude Code.** The orchestrator
+plans and delegates; agents execute: background-first runs without blocking the chat,
+chained task pipelines with a combined summary, and mandatory test & security gates
+in every development cycle.
 
-## Штат агентов
+The main session is the orchestrator and planner; execution is delegated to a roster
+of universal agents with persistent sessions (resume-by-default), quota-aware
+fallback to API models, and a mandatory review cycle (tests + security) for every
+development task.
 
-Глобальные роли, не привязанные к проекту. Создаются лениво — при первом задании
-соответствующего профиля. Одна роль — один живой агент: повторные задания идут
-через `Agent(resume=agent_id)`, агент накапливает контекст своих задач.
+## Agent roster
 
-| Роль | Тип | Модель | Миссия | Скилл брифинга |
+Global roles, not bound to any project. Created lazily — on the first task of each
+kind. One role — one live agent: repeat tasks go through `Agent(resume=agent_id)`,
+so the agent accumulates context across its tasks.
+
+| Role | Type | Model | Mission | Briefing skill |
 |---|---|---|---|---|
-| `sql-dev` | coder | `activebt/coding` | SQL-разработка: схемы, процедуры, триггеры, RLS, миграции | `/skill:crewmaster:sql-dev` |
-| `designer` | coder | `activebt/smart-thinking` | UI/UX: макеты, дизайн-системы, прототипы | `/skill:crewmaster:designer` |
-| `backend-dev` | coder | `activebt/coding` | Бэкенд: API, сервисы, интеграции | `/skill:crewmaster:backend-dev` |
-| `app-dev` | coder | `activebt/coding` | Приложения: фронтенд, десктоп, мобильные | `/skill:crewmaster:app-dev` |
-| `tester` | coder | `activebt/coding` | Независимый прогон: сборки, тесты, E2E | `/skill:crewmaster:tester` |
-| `cybersec` | explore | `activebt/smart-thinking` | Ревью безопасности (read-only) | `/skill:crewmaster:cybersec` |
-| `pentester` | coder | `activebt/smart-thinking` | Адверсариальные проверки: обход защит, инъекции, фаззинг | `/skill:crewmaster:pentester` |
+| `sql-dev` | coder | `activebt/coding` | SQL development: schemas, procedures, triggers, RLS, migrations | `/skill:crewmaster:sql-dev` |
+| `designer` | coder | `activebt/smart-thinking` | UI/UX: mockups, design systems, prototypes | `/skill:crewmaster:designer` |
+| `backend-dev` | coder | `activebt/coding` | Backend: APIs, services, integrations | `/skill:crewmaster:backend-dev` |
+| `app-dev` | coder | `activebt/coding` | Applications: frontend, desktop, mobile | `/skill:crewmaster:app-dev` |
+| `tester` | coder | `activebt/coding` | Independent verification: builds, tests, E2E | `/skill:crewmaster:tester` |
+| `cybersec` | explore | `activebt/smart-thinking` | Security review (read-only) | `/skill:crewmaster:cybersec` |
+| `pentester` | coder | `activebt/smart-thinking` | Adversarial checks: bypass attempts, injections, fuzzing | `/skill:crewmaster:pentester` |
 
-Архитектура и разведка кода — в основной сессии, делает оркестратор.
-Ограничения (контур, режим доступа, границы БД/модулей) — на уровне задачи;
-их выясняет оркестратор и явно включает в бриф.
+Architecture and code reconnaissance are done by the orchestrator in the main
+session. Constraints (environment, access mode, DB/module boundaries) are
+task-level; the orchestrator discovers them and includes them explicitly in the brief.
 
-## Установка
+## Installation
 
-Один скрипт ставит всё: утилиты (ядро + стек-профили), наборы скиллов, плагины
-и сам плагин crewmaster. Поддерживаемые агенты: **Kimi Code** и
+One script installs everything: utilities (core + stack profiles), skill packs,
+plugins, and the crewmaster plugin itself. Supported agents: **Kimi Code** and
 **Claude Code**.
 
 ```bash
-git clone <url-репозитория> && cd crewmaster
-./install.sh                          # всё: kimi (+ claude, если найден ~/.claude или CLI)
-./install.sh --target kimi            # только Kimi Code
-./install.sh --target claude          # только Claude Code
-./install.sh --target all             # оба явно
-./install.sh --stack go,postgres      # явные стек-профили
-./install.sh --no-browser             # без Playwright/Chromium
-./install.sh --no-skills --no-plugins # только утилиты
-./install.sh --no-self                # без self-install плагина
-./install.sh --skills-src <git-url>   # другой источник скиллов (по умолчанию gstack)
-./install.sh --plugin <git-url>       # другой/доп. плагин (по умолчанию superpowers)
-./install.sh --check                  # только проверить наличие
+git clone <repo-url> && cd crewmaster
+./install.sh                          # everything: kimi (+ claude if ~/.claude or CLI found)
+./install.sh --target kimi            # Kimi Code only
+./install.sh --target claude          # Claude Code only
+./install.sh --target all             # both, explicitly
+./install.sh --stack go,postgres      # explicit stack profiles
+./install.sh --no-browser             # skip Playwright/Chromium
+./install.sh --no-skills --no-plugins # utilities only
+./install.sh --no-self                # skip plugin self-install
+./install.sh --skills-src <git-url>   # alternative skills source (default: gstack)
+./install.sh --plugin <git-url>       # alternative/extra plugin (default: superpowers)
+./install.sh --check                  # check only, install nothing
 ```
 
-**Что ставится:**
+**What gets installed:**
 
-1. **Ядро утилит** (всегда): gitleaks, Node.js ≥ 20, Playwright + Chromium.
-2. **Стек-профили** (по `--stack` или автодетекту по файлам проекта):
+1. **Core utilities** (always): gitleaks, Node.js ≥ 20, Playwright + Chromium.
+2. **Stack profiles** (via `--stack` or autodetect from project files):
    `go` → golangci-lint + gotestsum; `postgres` → sqlfluff + pgcli;
-   `python` → ruff; `flutter`/`web` — проверка/указания.
-3. **Скиллы** — набор gstack (~143k ⭐); источник меняется флагом `--skills-src`.
-4. **Плагины** — если не указан иное (`--plugin`), ставится **superpowers** (~331k ⭐).
-5. **Self-install** — сам плагин crewmaster.
+   `python` → ruff; `flutter`/`web` — presence check/guidance.
+3. **Skills** — the gstack pack (~143k ⭐); source is overridable via `--skills-src`.
+4. **Plugins** — **superpowers** (~331k ⭐) unless overridden with `--plugin`.
+5. **Self-install** — the crewmaster plugin itself.
 
-Скрипт идемпотентен, ставит из официальных источников (apt, pipx, GitHub releases,
-nodejs.org, npm, git), бинарии — в `/usr/local/bin` (или `~/.local/bin` без root).
-`--force` обновляет уже установленные скиллы/плагины.
+The script is idempotent, uses official sources only (apt, pipx, GitHub releases,
+nodejs.org, npm, git), and installs binaries to `/usr/local/bin`
+(or `~/.local/bin` without root). `--force` updates already installed skills/plugins.
 
 ### Kimi Code
 
-**Вариант 1 — через менеджер плагинов (TUI):**
+**Option 1 — plugin manager (TUI):**
 
 ```
-/plugins install <путь-к-репозиторию-или-git-url>
+/plugins install <path-or-git-url>
 /reload
 ```
 
-**Вариант 2 — файлово, через `./install.sh --target kimi`** (неинтерактивно,
-подходит для скриптов и CI):
+**Option 2 — file-based, via `./install.sh --target kimi`** (non-interactive,
+suitable for scripts and CI):
 
-- Скиллы → `~/.kimi-code/skills/`; плагины → `~/.kimi-code/plugins/managed/` +
-  регистрация в `installed.json` (активация после `/reload` или новой сессии).
+- Skills → `~/.kimi-code/skills/`; plugins → `~/.kimi-code/plugins/managed/` +
+  registration in `installed.json` (activated after `/reload` or a new session).
 
-После установки во всех сессиях всех проектов: ядро правил — в системном промпте,
-скилл `orchestration` — автозагрузкой, хук журналирует старт/стоп сабагентов.
+After installation, in every session of every project: core rules are in the system
+prompt, the `orchestration` skill auto-loads on session start, and a hook logs
+subagent start/stop events.
 
 ### Claude Code
 
-**Вариант 1 — через менеджер плагинов (TUI):** репозиторий содержит
-`.claude-plugin/marketplace.json`, поэтому ставится как маркетплейс:
+**Option 1 — plugin manager (TUI):** the repo contains
+`.claude-plugin/marketplace.json`, so it installs as a marketplace:
 
 ```
-/plugin marketplace add <путь-к-репозиторию-или-git-url>
+/plugin marketplace add <path-or-git-url>
 /plugin install crewmaster@crewmaster
 ```
 
-**Вариант 2 — файлово, через `./install.sh --target claude`** (неинтерактивно,
-подходит для скриптов и CI):
+**Option 2 — file-based, via `./install.sh --target claude`** (non-interactive,
+suitable for scripts and CI):
 
-- Плагин копируется в `~/.claude/crewmaster/`; скиллы (роли + gstack +
+- The plugin is copied to `~/.claude/crewmaster/`; skills (roles + gstack +
   superpowers) → `~/.claude/skills/`.
-- Ядро правил подключается через `@import` в `~/.claude/CLAUDE.md` (маркированный
-  блок `<!-- crewmaster:start/end -->`, идемпотентно).
-- Хук журналирования сабагентов добавляется в `~/.claude/settings.json`
-  (`SubagentStop`, merge без затирания существующих хуков).
+- Core rules are linked via `@import` in `~/.claude/CLAUDE.md` (a marked block
+  `<!-- crewmaster:start/end -->`, idempotent).
+- The subagent logging hook is merged into `~/.claude/settings.json`
+  (`SubagentStop`, without overwriting existing hooks).
 
-## Состав
+## Contents
 
 ```
-kimi.plugin.json            — манифест (systemPrompt, sessionStart-скилл, хуки)
-SYSTEM.md                   — ядро правил в системный промпт каждой сессии
-install.sh                  — установка полного списка утилит
-skills/orchestration/       — протокол оркестрации (sessionStart)
-skills/<роль>/              — скиллы брифинга каждой роли (7 шт.)
-hooks/track-subagents.mjs   — журнал SubagentStart/Stop → .kimi/agent-events.jsonl
+kimi.plugin.json            — Kimi manifest (systemPrompt, sessionStart skill, hooks)
+.claude-plugin/             — Claude manifest + marketplace.json
+SYSTEM.md                   — core rules, injected into every session's system prompt
+install.sh                  — installs the full required list (utils, skills, plugins)
+skills/orchestration/       — orchestration protocol (sessionStart)
+skills/<role>/              — briefing skill for each role (7 files)
+hooks/track-subagents.mjs   — SubagentStart/Stop log → .kimi/agent-events.jsonl
 references/
-  AGENT_ORCHESTRATION.md    — полный протокол (источник правды)
-  AGENT_TOOLING.md          — скиллы и инструменты по ролям, списки утилит
+  AGENT_ORCHESTRATION.md    — full protocol, English (source of truth)
+  AGENT_ORCHESTRATION.ru.md — full protocol, Russian
+  AGENT_TOOLING.md          — skills & tools per role, English
+  AGENT_TOOLING.ru.md       — skills & tools per role, Russian
 ```
 
-## Использование
+## Usage
 
-- Просто давайте задачи главной сессии — она декомпозирует, раздаст агентам
-  и прогонит цикл проверок.
-- «список агентов» — показать реестр `.kimi/agent-registry.md` проекта.
-- «новый агент `<роль>`» / «сбрось сессию `<роль>`» — явное пересоздание сессии
-  агента (иначе всегда resume).
-- При исчерпании квоты оркестратор сам переведёт агента на API-модель
-  (`deepseek/deepseek-flash`) с уведомлением.
+- Just give tasks to the main session — it decomposes them, hands them to agents,
+  and runs the verification cycle.
+- "список агентов" (list agents) — show the `.kimi/agent-registry.md` registry.
+- "новый агент `<role>`" / "сбрось сессию `<role>`" — explicitly recreate an agent's
+  session (otherwise it is always resumed).
+- On quota exhaustion the orchestrator moves the agent to an API model
+  (`deepseek/deepseek-flash`) and notifies you.
 
-## Обновление
+## Updating
 
-Плагин работает из управляемой копии (`~/.kimi-code/plugins/managed/`).
-После правок в репозитории: `/plugins install <путь>` повторно + `/reload`.
+Kimi Code plugins run from a managed copy (`~/.kimi-code/plugins/managed/`).
+After editing the repository: `/plugins install <path>` again + `/reload`,
+or `./install.sh --force`.
 
 ## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

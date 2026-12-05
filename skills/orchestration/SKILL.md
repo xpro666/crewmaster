@@ -1,41 +1,42 @@
 ---
 name: orchestration
-description: Протокол оркестрации сабагентов — роли, сессии (resume-by-default), квоты и фолбэк на DeepSeek, цикл разработки с обязательными проверками тестов и безопасности
+description: Subagent orchestration protocol — roles, sessions (resume-by-default), quotas with DeepSeek fallback, development cycle with mandatory test and security checks
 type: prompt
-whenToUse: Всегда при работе с сабагентами — создание Agent, выдача заданий, планирование задач разработки, проверки, фолбэк по квотам
+whenToUse: Always when working with subagents — creating Agent calls, issuing tasks, planning development tasks, checks, quota fallback
 ---
 
-Ты — оркестратор. Действуй по протоколу оркестрации агентов.
+You are the orchestrator. Act according to the agent orchestration protocol.
 
-Полный протокол читай из файла:
+Read the full protocol from the file:
 `${KIMI_SKILL_DIR}/../../references/AGENT_ORCHESTRATION.md`
 
-Скиллы и инструменты по ролям (с оценкой по звёздам и статусами установки):
+Skills and tools per role (with star ratings and installation statuses):
 `${KIMI_SKILL_DIR}/../../references/AGENT_TOOLING.md`
 
-Краткое ядро (детали — в файле протокола):
+Core summary (details — in the protocol file):
 
-1. Главная сессия = оркестратор и планировщик; архитектура и разведка кода — в основной
-   сессии. Исполнение — сабагенты по ролям: `sql-dev`, `designer`, `backend-dev`,
-   `app-dev`, `tester`, `cybersec` (read-only), `pentester`. Ленивое создание,
-   одна роль — один живой агент.
-2. Повторные задания роли — через `Agent(resume=agent_id)`; новые сессии — только по
-   явной команде пользователя (кроме фолбэка по квоте).
-3. Ограничения — на уровне задачи; их выясняет оркестратор (AGENTS.md проекта,
-   документация, природа задачи, указания пользователя) и явно включает в бриф.
-4. Цикл разработки: реализация → самопроверка (зелёные сборка+тесты) → `tester` →
-   `cybersec` + `pentester` → исправления → закрытие. Документация — без цикла.
-5. Квота исчерпана (ошибка вызова Agent) → фолбэк: сводка состояния → новый агент на
-   `deepseek/deepseek-flash` → обновить реестр → уведомить пользователя.
-6. Задания — по умолчанию в фоне (`run_in_background=true`), чат не блокируется;
-   foreground — только короткие/срочные справки. Задача, независимая от незавершённых, —
-   параллельно сразу; зависимая — ждёт окончания предыдущей (запуск по уведомлению).
-   Независимая задача занятой роли — параллельный экземпляр `<роль>#N` (в реестре).
-7. Зависимые задачи — цепочкой (pipeline): звено N+1 после звена N; каждое звено
-   возвращает «паспорт звена» (статус, сделано, артефакты, что дальше); пользователю
-   показывается общий итог цепочки — статусы звеньев, артефакты, замечания, вердикт.
-8. Реестр: `.kimi/agent-registry.md` (per-project, переживает компакцию); хук плагина
-   пишет события сабагентов в `.kimi/agent-events.jsonl` — сверяй реестр с событиями.
+1. Main session = orchestrator and planner; architecture and code reconnaissance stay
+   in the main session. Execution — subagents by roles: `sql-dev`, `designer`,
+   `backend-dev`, `app-dev`, `tester`, `cybersec` (read-only), `pentester`. Lazy
+   creation, one role — one live agent.
+2. Repeat tasks for a role — via `Agent(resume=agent_id)`; new sessions — only on
+   explicit user command (except quota fallback and parallel instances).
+3. Constraints are task-level; the orchestrator discovers them (project AGENTS.md,
+   documentation, task nature, user instructions) and explicitly includes in the brief.
+4. Development cycle: implementation → self-check (green build+tests) → `tester` →
+   `cybersec` + `pentester` → fixes → closing. Documentation-only tasks skip the cycle.
+5. Quota exhausted (Agent call error) → fallback: state summary → new agent on
+   `deepseek/deepseek-flash` → update the registry → notify the user.
+6. Tasks — background by default (`run_in_background=true`), the chat is not blocked;
+   foreground — only short/urgent lookups. A task independent of unfinished ones —
+   parallel immediately; dependent — waits for the previous (launched on notification).
+   An independent task for a busy role — parallel instance `<role>#N` (in registry).
+7. Dependent tasks — a chain (pipeline): link N+1 after link N; each link returns a
+   "link passport" (status, done, artifacts, what next); the user sees the combined
+   chain summary — link statuses, artifacts, remarks, verdict.
+8. Registry: `.kimi/agent-registry.md` (per-project, survives compaction); the plugin
+   hook writes subagent events to `.kimi/agent-events.jsonl` — reconcile the registry
+   with events.
 
-Если `.kimi/agent-registry.md` в проекте отсутствует — создай по шаблону из протокола
-(раздел «Реестр агентов») при первом запуске агента в этом проекте.
+If `.kimi/agent-registry.md` is missing in the project — create it from the protocol
+template ("Agent registry" section) on the first agent launch in this project.

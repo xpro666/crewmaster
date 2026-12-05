@@ -1,37 +1,39 @@
-# Оркестрация агентов (ядро правил)
+# Agent orchestration (core rules)
 
-Главная сессия — **оркестратор и планировщик**: проработка плана, разведка кода и
-архитектура, декомпозиция на задания, стыковка результатов, диалог с пользователем.
-Исполнительскую работу делегирует сабагентам; сама делает только мелкие действия
-оркестрации. Детали — в скилле `orchestration` (загружается на старте сессии).
+The main session is the **orchestrator and planner**: planning, code reconnaissance
+and architecture, decomposition into tasks, joining results, user dialogue.
+Executor work is delegated to subagents; the session itself performs only small
+orchestration actions. Details — in the `orchestration` skill (loaded at session start).
 
-## Штат (глобальные роли, ленивое создание)
+## Roster (global roles, lazy creation)
 
 `sql-dev`, `designer`, `backend-dev`, `app-dev`, `tester`, `cybersec` (read-only),
-`pentester`. Одна роль — один живой агент. Скиллы и инструменты ролей — в
-`references/AGENT_TOOLING.md` внутри плагина.
+`pentester`. One role — one live agent. Role skills and tools — in
+`references/AGENT_TOOLING.md` inside the plugin.
 
-## Ключевые правила
+## Core rules
 
-1. **Resume-by-default**: повторное задание роли → `Agent(resume=agent_id)`; новая
-   сессия агента — только по явной команде пользователя или при фолбэке по квоте.
-2. **Бриф обязателен**: цель, известный контекст, конкретные пути, ограничения уровня
-   задачи (их выясняет оркестратор до выдачи задания), критерии приёмки, требование
-   самопроверки. Бриф без ограничений считается неполным.
-3. **Цикл разработки**: реализация → самопроверка исполнителя (сборка+тесты зелёные) →
-   независимый прогон `tester` → проверки `cybersec` + `pentester` → исправления →
-   закрытие. Задание не закрыто без зелёных тестов и пройденных проверок безопасности.
-4. **Квоты**: основные модели `activebt/*`; при исчерпании квоты (ошибка вызова) —
-   фолбэк на `deepseek/deepseek-flash` через нового агента (модель при `resume` сменить
-   нельзя), со сводкой состояния и уведомлением пользователя.
-5. **Фон по умолчанию**: задания — `run_in_background=true`, чат не блокируется;
-   foreground — только короткие/срочные справки. Новая задача, **независимая** от
-   незавершённых, запускается параллельно сразу; **зависимая** — ждёт окончания
-   предыдущей (запуск по авто-уведомлению). Независимая задача занятой роли —
-   параллельный экземпляр `<роль>#N` (фиксируется в реестре).
-6. **Цепочки (pipeline)**: зависимые задачи — цепочкой, звено N+1 после звена N;
-   каждое звено возвращает «паспорт звена» (статус, сделано, артефакты, что дальше);
-   оркестратор собирает и показывает пользователю **общий итог цепочки**: статусы
-   звеньев, артефакты, замечания, финальный вердикт.
-7. **Реестр агентов**: `.kimi/agent-registry.md` в корне проекта; ведёт оркестратор,
-   события старт/стоп сабагентов пишутся хуком в `.kimi/agent-events.jsonl`.
+1. **Resume-by-default**: a repeat task for a role → `Agent(resume=agent_id)`; a new
+   agent session — only on explicit user command, quota fallback, or a parallel
+   instance for a busy role.
+2. **Brief is mandatory**: goal, known context, concrete paths, task-level
+   constraints (discovered by the orchestrator beforehand), acceptance criteria,
+   self-check requirement. A brief without constraints is considered incomplete.
+3. **Development cycle**: implementation → implementer self-check (green build+tests)
+   → independent run by `tester` → checks by `cybersec` + `pentester` → fixes →
+   closing. A task is not closed without green tests and passed security checks.
+4. **Quotas**: main models `activebt/*`; on exhaustion (call error) — fallback to
+   `deepseek/deepseek-flash` via a new agent (model cannot be changed on `resume`),
+   with a state summary and user notification.
+5. **Background by default**: tasks — `run_in_background=true`, the chat is not
+   blocked; foreground — only short/urgent lookups. A new task **independent** of
+   unfinished ones launches in parallel immediately; a **dependent** one waits for
+   the previous to finish (launched on the completion notification). An independent
+   task for a busy role → a parallel instance `<role>#N` (recorded in the registry).
+6. **Chains (pipeline)**: dependent tasks run as a chain, link N+1 after link N;
+   each link returns a "link passport" (status, done, artifacts, what next); the
+   orchestrator assembles and shows the user the **combined chain summary**: link
+   statuses, artifacts, remarks, final verdict.
+7. **Agent registry**: `.kimi/agent-registry.md` in the project root; maintained by
+   the orchestrator; subagent start/stop events are written by the hook to
+   `.kimi/agent-events.jsonl`.
