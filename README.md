@@ -106,6 +106,23 @@ suitable for scripts and CI):
 - The subagent logging hook is merged into `~/.claude/settings.json`
   (`SubagentStop`, without overwriting existing hooks).
 
+### Kilo Code
+
+- **Rules**: `.kilocode/rules/` (core protocol + roster) — `./install.sh --target kilo`
+  copies them to `~/.kilocode/rules/` (global). Project-level alternative: copy
+  `.kilocode/rules/` into the project root.
+- **Custom modes**: `.kilocodemodes` — all 7 roles as Kilo Code modes (with
+  `cybersec` restricted to read-only). Project-level by design: the installer
+  copies it into the current project root when run from one (contains `.git`).
+
+### Codex
+
+- `./install.sh --target codex` merges the core protocol into
+  `~/.codex/AGENTS.md` as a marked block (`<!-- crewmaster:start/end -->`,
+  idempotent, other content untouched). Source text: `codex/AGENTS.md`.
+- Project-level alternative: copy `codex/AGENTS.md` into a project root as
+  `AGENTS.md`.
+
 ## Contents
 
 ```

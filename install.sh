@@ -14,7 +14,7 @@
 #
 # Usage:
 #   ./install.sh                          — everything: auto targets (kimi + claude if found)
-#   ./install.sh --target kimi|claude|all — explicit agent selection
+#   ./install.sh --target kimi|claude|kilo|codex|all — explicit agent selection
 #   ./install.sh --stack go,postgres      — explicit stack profiles
 #   ./install.sh --no-browser             — skip Playwright/Chromium (saves ~150 MB)
 #   ./install.sh --no-skills --no-plugins — utilities only
@@ -56,7 +56,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-case "$TARGET" in kimi|claude|all|auto) ;; *) echo "--target: kimi|claude|all|auto" >&2; exit 1 ;; esac
+case "$TARGET" in kimi|claude|kilo|codex|all|auto) ;; *) echo "--target: kimi|claude|kilo|codex|all|auto" >&2; exit 1 ;; esac
 # Default plugin when none is specified
 if [ ${#PLUGIN_URLS[@]} -eq 0 ]; then
   PLUGIN_URLS+=("https://github.com/obra/superpowers")
@@ -69,16 +69,22 @@ warn() { printf '\033[1;33m    warning:\033[0m %s\n' "$*"; }
 
 KIMI_HOME="${KIMI_CODE_HOME:-$HOME/.kimi-code}"
 CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+KILO_HOME="${KILOCODE_HOME:-$HOME/.kilocode}"
+CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 
 # Resolve targets in auto mode
-DO_KIMI=0; DO_CLAUDE=0
+DO_KIMI=0; DO_CLAUDE=0; DO_KILO=0; DO_CODEX=0
 case "$TARGET" in
   kimi)  DO_KIMI=1 ;;
   claude) DO_CLAUDE=1 ;;
-  all)   DO_KIMI=1; DO_CLAUDE=1 ;;
+  kilo)  DO_KILO=1 ;;
+  codex) DO_CODEX=1 ;;
+  all)   DO_KIMI=1; DO_CLAUDE=1; DO_KILO=1; DO_CODEX=1 ;;
   auto)
     DO_KIMI=1  # installer is part of the Kimi plugin; kimi is always installed
     { have claude || [ -d "$CLAUDE_HOME" ]; } && DO_CLAUDE=1
+    { have kilo || [ -d "$KILO_HOME" ]; } && DO_KILO=1
+    { have codex || [ -d "$CODEX_HOME" ]; } && DO_CODEX=1
     ;;
 esac
 
@@ -213,6 +219,8 @@ if [ "$CHECK_ONLY" = 1 ]; then
   done
   echo "Kimi Code:   skills $(ls "$KIMI_HOME/skills" 2>/dev/null | wc -l); plugins: $(python3 -c "import json;print(', '.join(p['id'] for p in json.load(open('$KIMI_HOME/plugins/installed.json'))['plugins']))" 2>/dev/null || echo 'no installed.json')"
   echo "Claude Code: $(have claude && claude --version 2>/dev/null || echo 'CLI not found'); skills $(ls "$CLAUDE_HOME/skills" 2>/dev/null | wc -l); $( [ -f "$CLAUDE_HOME/CLAUDE.md" ] && echo 'CLAUDE.md present' || echo 'no CLAUDE.md')"
+  echo "Kilo Code:   $(have kilo && echo 'CLI found' || echo 'no CLI'); rules $(ls "$KILO_HOME/rules" 2>/dev/null | wc -l)"
+  echo "Codex:       $(have codex && codex --version 2>/dev/null | head -1 || echo 'CLI not found'); $( [ -f "$CODEX_HOME/AGENTS.md" ] && echo 'AGENTS.md present' || echo 'no AGENTS.md')"
   exit 0
 fi
 
@@ -346,6 +354,51 @@ EOF
   fi
 fi
 
+# ---------- 5. Kilo Code ----------
+if [ "$DO_KILO" = 1 ]; then
+  log "Kilo Code ($KILO_HOME)"
+  mkdir -p "$KILO_HOME/rules"
+  for f in "$PLUGIN_DIR"/.kilocode/rules/*.md; do
+    name=$(basename "$f")
+    if [ -f "$KILO_HOME/rules/$name" ] && [ "$FORCE" = 0 ]; then
+      skip "rule $name already installed"
+    else
+      cp "$f" "$KILO_HOME/rules/$name"; log "rule $name → $KILO_HOME/rules/"
+    fi
+  done
+  # custom modes are project-level in Kilo Code: copy into the current project
+  if [ "$PWD" != "$PLUGIN_DIR" ] && [ -d .git ]; then
+    if [ -f .kilocodemodes ] && [ "$FORCE" = 0 ]; then
+      skip ".kilocodemodes already in project root"
+    else
+      cp "$PLUGIN_DIR/.kilocodemodes" .kilocodemodes
+      log ".kilocodemodes → $PWD (7 role modes)"
+    fi
+  else
+    warn "custom modes are project-level: run from a project root to install .kilocodemodes, or copy it manually"
+  fi
+fi
+
+# ---------- 6. Codex ----------
+if [ "$DO_CODEX" = 1 ]; then
+  log "Codex ($CODEX_HOME)"
+  mkdir -p "$CODEX_HOME"
+  python3 - "$CODEX_HOME/AGENTS.md" "$PLUGIN_DIR/codex/AGENTS.md" <<'PYEOF'
+import sys, os
+path, src = sys.argv[1:3]
+start, end = "<!-- crewmaster:start -->", "<!-- crewmaster:end -->"
+NL = chr(10)
+block = start + NL + open(src).read() + NL + end
+text = open(path).read() if os.path.exists(path) else ""
+if start in text:
+    text = text[:text.index(start)] + block + text[text.index(end) + len(end):]
+else:
+    text = text.rstrip() + ((NL + NL) if text.strip() else "") + block + NL
+open(path, "w").write(text)
+PYEOF
+  log "AGENTS.md updated (marked block crewmaster:start/end)"
+fi
+
 echo
 log "Done. Summary:"
 for t in gitleaks sqlfluff pgcli golangci-lint gotestsum ruff node playwright; do
@@ -353,3 +406,5 @@ for t in gitleaks sqlfluff pgcli golangci-lint gotestsum ruff node playwright; d
 done
 [ "$DO_KIMI" = 1 ] && echo "  Kimi Code:   skills $(ls "$KIMI_HOME/skills" 2>/dev/null | wc -l), plugins: $(python3 -c "import json;print(', '.join(p['id'] for p in json.load(open('$KIMI_HOME/plugins/installed.json'))['plugins']))" 2>/dev/null || echo '?')"
 [ "$DO_CLAUDE" = 1 ] && echo "  Claude Code: skills $(ls "$CLAUDE_HOME/skills" 2>/dev/null | wc -l), plugin in $CLAUDE_HOME/crewmaster"
+[ "$DO_KILO" = 1 ] && echo "  Kilo Code:   rules $(ls "$KILO_HOME/rules" 2>/dev/null | wc -l)"
+[ "$DO_CODEX" = 1 ] && echo "  Codex:       AGENTS.md in $CODEX_HOME"
