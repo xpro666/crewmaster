@@ -37,3 +37,8 @@ orchestration actions. Details — in the `orchestration` skill (loaded at sessi
 7. **Agent registry**: `.kimi/agent-registry.md` in the project root; maintained by
    the orchestrator; subagent start/stop events are written by the hook to
    `.kimi/agent-events.jsonl`.
+8. **Learnings**: tool failures and user corrections are logged to
+   `.kimi/learnings.md` (symptom → cause → rule); a lesson repeated 2+ times is
+   distilled into the project's `AGENTS.md` ("Learned rules"). Tool failures are
+   auto-captured by the hook into agent-events; conversion to rules is curated,
+   never automatic. Relevant learnings go into agent briefs.

@@ -134,7 +134,8 @@ SYSTEM.md                   — core rules, injected into every session's system
 install.sh                  — installs the full required list (utils, skills, plugins)
 skills/orchestration/       — orchestration protocol (sessionStart)
 skills/<role>/              — briefing skill for each role (7 files)
-hooks/track-subagents.mjs   — SubagentStart/Stop log → .kimi/agent-events.jsonl
+hooks/track-subagents.mjs   — SubagentStart/Stop + PostToolUseFailure log → .kimi/agent-events.jsonl
+templates/                  — learnings.md and agent-registry.md project templates
 references/
   AGENT_ORCHESTRATION.md    — full protocol, English (source of truth)
   AGENT_ORCHESTRATION.ru.md — full protocol, Russian

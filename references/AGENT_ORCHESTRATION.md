@@ -308,6 +308,34 @@ Quota exhaustion is the **only** case of automatically opening a new session wit
 an explicit command (besides a parallel instance for a busy role). When the quota
 is restored — on user command the agent can be recreated on the main model.
 
+## Learning from mistakes (learnings)
+
+Two-level per-project memory, no external dependencies:
+
+1. **`.kimi/learnings.md`** — the raw lesson log (template: `templates/learnings.md`).
+   Format per line: `date | category | symptom → cause → rule`. Categories:
+   `mistake` (tool/environment failure), `correction` (user corrected the agent),
+   `env-quirk` (a project environment peculiarity, e.g. "files are cp1251, not
+   UTF-8"). The orchestrator writes an entry when: a tool/operation fails, the user
+   corrects, or an environment quirk is discovered.
+2. **Promotion**: a lesson repeated **2+ times** (or clearly fundamental) is
+   distilled into the project's `AGENTS.md` — a short "Learned rules" section.
+   `AGENTS.md` is the only channel auto-loaded into every session and surviving
+   compaction. Entries are short, the most important near the top: mid-file content
+   suffers the attention tax, and stale rules become self-fulfilling (ETH Zurich
+   findings) — so the section is curated, not a dump. The promoted line in
+   `learnings.md` is marked `[promoted]`.
+3. **Briefs**: the orchestrator includes learnings relevant to the task in agent
+   briefs — subagents start cold and would otherwise repeat the same mistakes.
+4. **Auto-capture**: the plugin hook on `PostToolUseFailure` appends failures to
+   `.kimi/agent-events.jsonl` (event `tool-failure`) — raw material for learnings.
+   Conversion into rules is **manual/curated** (never automatic), exactly to avoid
+   the ETH Zurich failure modes.
+5. **Hygiene**: roughly every 20 sessions the orchestrator prunes stale entries —
+   both in `learnings.md` and in the `AGENTS.md` section.
+6. **Cross-project lessons** (not bound to a repo) — MCP `memory` notes, shared
+   across projects; project lessons never leave the project.
+
 ## Limitations
 
 - `AgentSwarm` is not the basis of the protocol (requires user-enabled swarm mode);

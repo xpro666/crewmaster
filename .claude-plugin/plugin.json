@@ -1,6 +1,6 @@
 {
   "name": "crewmaster",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "A crew of persistent AI agents: the orchestrator plans and delegates, agents execute. Background-first runs, chained pipelines with a combined summary, mandatory test and security review in every development cycle",
   "author": {
     "name": "crewmaster contributors"

@@ -8,7 +8,7 @@
       "name": "crewmaster",
       "source": "./",
       "description": "A crew of persistent AI agents: delegation, background runs, chained pipelines, mandatory test & security gates",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "license": "MIT",
       "keywords": [
         "agents",

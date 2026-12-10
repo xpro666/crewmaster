@@ -114,7 +114,8 @@ SYSTEM.md                   — ядро правил в системный пр
 install.sh                  — установка полного списка утилит
 skills/orchestration/       — протокол оркестрации (sessionStart)
 skills/<роль>/              — скиллы брифинга каждой роли (7 шт.)
-hooks/track-subagents.mjs   — журнал SubagentStart/Stop → .kimi/agent-events.jsonl
+hooks/track-subagents.mjs   — журнал SubagentStart/Stop + PostToolUseFailure → .kimi/agent-events.jsonl
+templates/                  — шаблоны learnings.md и agent-registry.md для проектов
 references/
   AGENT_ORCHESTRATION.md    — полный протокол, английский (источник правды)
   AGENT_ORCHESTRATION.ru.md — полный протокол, русский

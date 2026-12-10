@@ -37,6 +37,10 @@ Core summary (details — in the protocol file):
 8. Registry: `.kimi/agent-registry.md` (per-project, survives compaction); the plugin
    hook writes subagent events to `.kimi/agent-events.jsonl` — reconcile the registry
    with events.
+9. Learnings: log failures/corrections to `.kimi/learnings.md` (symptom → cause →
+   rule); 2+ repeats → distill into the project's AGENTS.md. Tool failures are
+   auto-captured by the PostToolUseFailure hook; conversion to rules is curated.
+   Include relevant learnings in agent briefs.
 
 If `.kimi/agent-registry.md` is missing in the project — create it from the protocol
 template ("Agent registry" section) on the first agent launch in this project.
