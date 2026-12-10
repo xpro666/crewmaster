@@ -35,6 +35,20 @@ MCP `graphify`/`codegraph` (навигация по коду — в основн
   Плагин регистрируется в `~/.kimi-code/plugins/installed.json` и активируется
   после `/reload` или новой сессии.
 
+Дополнительно установленные наборы (2026-12-10):
+
+- **`anthropics/skills`** — официальный пак Anthropic (19 скиллов): `pdf`, `docx`,
+  `pptx`, `xlsx` (офисные документы), `frontend-design`, `canvas-design`,
+  `theme-factory`, `brand-guidelines`, `algorithmic-art`, `mcp-builder`,
+  `skill-creator`, `web-artifacts-builder`, `webapp-testing`, `claude-api`,
+  `slack-gif-creator`, `internal-comms`, `doc-coauthoring`, `academy-guide`,
+  `discernment-nudge`.
+- **`nextlevelbuilder/ui-ux-pro-max-skill`** — `ui-ux-pro-max` + пакет (`brand`,
+  `design`, `design-system`, `ui-styling`, `banner-design`, `slides`).
+- **`pbakaus/impeccable`** — апстрим скилла `impeccable` (заменила копию gstack).
+- **`Nutlope/hallmark`** — `hallmark` (сайты, которые выглядят «сделанными»).
+- **`Manavarya09/design-extract`** — `extract-design` (URL → дизайн-токены/темы).
+
 ## `sql-dev` — SQL-разработчик
 
 **Установленное:**
@@ -54,11 +68,18 @@ MCP `graphify`/`codegraph` (навигация по коду — в основн
 
 ## `designer` — Дизайнер
 
-**Установленное:** скиллы `impeccable` (аудит/полировка интерфейсов), `ui-ux-pro-max`,
-`design-consultation`, `design-html`, `design-motion`, `design-review`, `design-shotgun`,
-`design-taste-frontend`, `diagram` (excalidraw-схемы), `frontend-slides`, семейство `gsap-*`
-(анимации: core/react/scrolltrigger/timeline и др.), MCP `vision` (describe_image —
-разбор скриншотов), `browse`/`open-gstack-browser` (предпросмотр в браузере).
+**Установленное:** скиллы `impeccable` (аудит/полировка интерфейсов, апстрим
+`pbakaus/impeccable`), `ui-ux-pro-max` (дизайн-интеллект: стили, палитры, пары шрифтов,
+UX-гайдлайны — апстрим `nextlevelbuilder/ui-ux-pro-max-skill`, плюс его пакет: `brand`,
+`design`, `design-system`, `ui-styling`, `banner-design`, `slides`), `hallmark`
+(сайты «сделанные, а не сгенерированные» — `Nutlope/hallmark`), `extract-design`
+(извлечение дизайн-системы из любого URL: токены, Tailwind/React/Figma-темы —
+`Manavarya09/design-extract`), `frontend-design`, `canvas-design`, `theme-factory`,
+`brand-guidelines`, `design-consultation`, `design-html`, `design-motion`,
+`design-review`, `design-shotgun`, `design-taste-frontend`, `diagram`
+(excalidraw-схемы), `frontend-slides`, семейство `gsap-*` (анимации:
+core/react/scrolltrigger/timeline и др.), MCP `vision` (describe_image — разбор
+скриншотов), `browse`/`open-gstack-browser` (предпросмотр в браузере).
 
 **Внешние инструменты:**
 

@@ -39,6 +39,21 @@ The skills mentioned in this document (`impeccable`, `tdd-workflow`,
   packs (non-interactive), with the full plugin installation available via `/plugin`
   in the TUI.
 
+Additionally installed packs (2026-12-10):
+
+- **`anthropics/skills`** — official Anthropic pack (19 skills): `pdf`, `docx`,
+  `pptx`, `xlsx` (office documents), `frontend-design`, `canvas-design`,
+  `theme-factory`, `brand-guidelines`, `algorithmic-art`, `mcp-builder`,
+  `skill-creator`, `web-artifacts-builder`, `webapp-testing`, `claude-api`,
+  `slack-gif-creator`, `internal-comms`, `doc-coauthoring`, `academy-guide`,
+  `discernment-nudge`.
+- **`nextlevelbuilder/ui-ux-pro-max-skill`** — `ui-ux-pro-max` + pack (`brand`,
+  `design`, `design-system`, `ui-styling`, `banner-design`, `slides`).
+- **`pbakaus/impeccable`** — upstream of the `impeccable` skill (replaced the
+  gstack copy).
+- **`Nutlope/hallmark`** — `hallmark` (websites that look designed).
+- **`Manavarya09/design-extract`** — `extract-design` (URL → design tokens/themes).
+
 ## `sql-dev` — SQL developer
 
 **Installed:**
@@ -58,12 +73,19 @@ The skills mentioned in this document (`impeccable`, `tdd-workflow`,
 
 ## `designer` — Designer
 
-**Installed:** skills `impeccable` (interface audit/polish), `ui-ux-pro-max`,
-`design-consultation`, `design-html`, `design-motion`, `design-review`,
-`design-shotgun`, `design-taste-frontend`, `diagram` (excalidraw diagrams),
-`frontend-slides`, the `gsap-*` family (animations: core/react/scrolltrigger/timeline
-and others), MCP `vision` (describe_image — screenshot analysis),
-`browse`/`open-gstack-browser` (browser preview).
+**Installed:** skills `impeccable` (interface audit/polish, upstream
+`pbakaus/impeccable`), `ui-ux-pro-max` (design intelligence: styles, palettes, font
+pairings, UX guidelines — upstream `nextlevelbuilder/ui-ux-pro-max-skill`, plus its
+pack: `brand`, `design`, `design-system`, `ui-styling`, `banner-design`, `slides`),
+`hallmark` (websites that look designed, not generated — `Nutlope/hallmark`),
+`extract-design` (design language extraction from any URL: tokens, Tailwind/React/
+Figma themes — `Manavarya09/design-extract`), `frontend-design`, `canvas-design`,
+`theme-factory`, `brand-guidelines`, `design-consultation`, `design-html`,
+`design-motion`, `design-review`, `design-shotgun`, `design-taste-frontend`,
+`diagram` (excalidraw diagrams), `frontend-slides`, the `gsap-*` family
+(animations: core/react/scrolltrigger/timeline and others), MCP `vision`
+(describe_image — screenshot analysis), `browse`/`open-gstack-browser` (browser
+preview).
 
 **External tools:**
 
